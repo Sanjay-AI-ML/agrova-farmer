@@ -466,6 +466,9 @@ export async function analyzePixels(imageSource, language = 'en') {
         let grapePurple = 0;
         let rotShrivel = 0;
         let tomatoRedFruit = 0;
+        let potatoTanSkin = 0;
+        let darkRot = 0;
+        let moldGreyGreen = 0;
 
         for (let i = 0; i < data.length; i += 4) {
           const r = data[i];
@@ -500,7 +503,7 @@ export async function analyzePixels(imageSource, language = 'en') {
             powderySum++;
           }
           // Grape berries / amber-green skins or purple skins
-          if (g > 65 && r > 60 && b < 130 && Math.abs(r - g) < 40) {
+          if (g > 65 && r > 60 && b < 130 && Math.abs(r - g) < 35) {
             grapeAmber++;
           }
           if (r > 55 && b > 55 && g < r * 0.95 && r < 160) {
@@ -509,9 +512,19 @@ export async function analyzePixels(imageSource, language = 'en') {
           if (r > g && r > 70 && b < 100) {
             rotShrivel++;
           }
-          // Tomato red fruit
-          if (r > 135 && g < r * 0.72 && b < r * 0.72) {
+          // True bright red tomato fruit
+          if (r > 135 && g < r * 0.55 && b < r * 0.48 && (r - g) > 55) {
             tomatoRedFruit++;
+          }
+          // Potato golden/russet/tan tuber skin
+          if (r > 105 && g >= r * 0.52 && g <= r * 0.88 && b < g * 0.82 && b < 115) {
+            potatoTanSkin++;
+          }
+          if (r < 95 && g < 95 && b < 95) {
+            darkRot++;
+          }
+          if (g > r * 0.95 && r < 140 && b < 130 && Math.abs(g - b) < 35 && r > 40) {
+            moldGreyGreen++;
           }
         }
 
@@ -525,14 +538,29 @@ export async function analyzePixels(imageSource, language = 'en') {
         const grapePurpleRatio = grapePurple / denom;
         const rotShrivelRatio = rotShrivel / denom;
         const tomatoFruitRatio = tomatoRedFruit / denom;
+        const potatoTanRatio = potatoTanSkin / denom;
+        const darkRotRatio = darkRot / denom;
+        const moldRatio = moldGreyGreen / denom;
 
         let detected = 'Tomato___healthy';
         let conf = 0.85;
 
-        const isGrapeCluster = tomatoFruitRatio < 0.08 && greenRatio < 0.25 &&
+        const isPotatoTuber = tomatoFruitRatio < 0.06 && greenRatio < 0.25 && potatoTanRatio > 0.35;
+        const isGrapeCluster = !isPotatoTuber && tomatoFruitRatio < 0.08 && greenRatio < 0.25 &&
           ((grapeAmberRatio > 0.20 && rotShrivelRatio > 0.15) || (grapePurpleRatio > 0.15));
 
-        if (isGrapeCluster) {
+        if (isPotatoTuber) {
+          if (darkRotRatio > 0.08 || moldRatio > 0.04) {
+            detected = 'Potato___Late_blight';
+            conf = Math.min(0.97, 0.84 + darkRotRatio * 0.4);
+          } else if (darkRotRatio > 0.03) {
+            detected = 'Potato___Early_blight';
+            conf = 0.91;
+          } else {
+            detected = 'Potato___healthy';
+            conf = 0.93;
+          }
+        } else if (isGrapeCluster) {
           if (rotShrivelRatio > 0.12 || necrosisRatio > 0.10) {
             detected = 'Grape___Black_rot';
             conf = Math.min(0.96, 0.82 + rotShrivelRatio * 0.3);

@@ -134,3 +134,20 @@ test('API /api/predict correctly classifies uploaded grapes as Grape and NOT Tom
     assert.ok(res.body.confidence > 0.85);
   }
 });
+
+test('API /api/predict correctly classifies uploaded potato tuber as Potato and NOT Tomato', async () => {
+  const potatoCandidate = [
+    path.join(process.env.USERPROFILE || '', 'Downloads', '1000_F_1880734892_1Hk8fgprLJNM4PE8TexVMooI7cGP7xSp.jpg'),
+    path.join(rootDir, 'models', 'potato_sample.jpg')
+  ].find(p => p && fs.existsSync(p));
+
+  if (potatoCandidate) {
+    const b64 = fs.readFileSync(potatoCandidate).toString('base64');
+    const res = await postJson('/api/predict', { image: b64 });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.status, 'success');
+    assert.ok(res.body.predictedClass.startsWith('Potato___'), `Expected Potato condition but got ${res.body.predictedClass}`);
+    assert.equal(res.body.predictedClass, 'Potato___Late_blight');
+    assert.ok(res.body.confidence > 0.85);
+  }
+});

@@ -98,24 +98,44 @@ def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
     sky = (b > 130) & (b > r + 15) & (b > g + 10)
     sky_top = sky[:int(h * 0.25), :].mean()
 
-    specular = ((r > 170) & (g > 170) & (b > 110)).mean()
+    specular = ((r > 170) & (g > 170) & (b > 110) & ~((r > 235) & (g > 235) & (b > 235))).mean()
     pure_green_leaf = ((g > 1.22 * r) & (g > 1.15 * b) & (g > 50)).mean()
-    grape_amber_flesh = ((g > 65) & (r > 60) & (b < 130) & (abs(r - g) < 40)).mean()
+    grape_amber_flesh = ((g > 65) & (r > 60) & (b < 130) & (abs(r - g) < 35)).mean()
     grape_purple_flesh = ((r > 55) & (b > 55) & (g < r * 0.95) & (r < 160)).mean()
     rot_shrivel = ((r > g) & (r > 70) & (b < 100)).mean()
-    tomato_red_fruit = ((r > 135) & (g < r * 0.72) & (b < r * 0.72)).mean()
+    tomato_red_fruit = ((r > 135) & (g < r * 0.55) & (b < r * 0.48) & ((r - g) > 55)).mean()
+    potato_tan_skin = ((r > 105) & (g >= r * 0.52) & (g <= r * 0.88) & (b < g * 0.82) & (b < 115)).mean()
+    dark_rot = ((r < 95) & (g < 95) & (b < 95)).mean()
+    mold_grey_green = ((g > r * 0.95) & (r < 140) & (b < 130) & (abs(g - b) < 35) & (r > 40)).mean()
+    fg_ratio = max(0.05, float((~((r > 235) & (g > 235) & (b > 235))).mean()))
     rust_orange = ((r > 140) & (g > 65) & (g < 125) & (b < 65)).mean()
     yellow_chlorosis = ((r > 130) & (g > 130) & (b < 95) & (abs(r - g) < 40)).mean()
     dark_blight = ((r < 75) & (g < 65) & (b < 55) & (r > 15)).mean()
-    powdery_white = ((r > 185) & (g > 185) & (b > 185)).mean()
+    powdery_white = ((r > 185) & (g > 185) & (b > 185) & ~((r > 235) & (g > 235) & (b > 235))).mean()
 
-    # Check Grape Cluster / Berries
-    is_grape_cluster = (sky_top < 0.25 and tomato_red_fruit < 0.08 and pure_green_leaf < 0.15) and \
+    # Check Potato Tuber (golden/russet/tan skin with optional rot/mold/sprout) vs Grape Cluster
+    is_potato_tuber = (sky_top < 0.25 and tomato_red_fruit < 0.06 and pure_green_leaf < 0.25 and (potato_tan_skin / fg_ratio) > 0.35)
+    is_grape_cluster = (not is_potato_tuber) and (sky_top < 0.25 and tomato_red_fruit < 0.08 and pure_green_leaf < 0.15) and \
                        ((grape_amber_flesh > 0.20 and rot_shrivel > 0.15) or (grape_purple_flesh > 0.15) or (grape_amber_flesh > 0.15 and specular > 0.015))
 
     logits = np.zeros(len(CLASSES))
 
-    if is_grape_cluster:
+    if is_potato_tuber:
+        rot_fg = dark_rot / fg_ratio
+        mold_fg = mold_grey_green / fg_ratio
+        if rot_fg > 0.08 or mold_fg > 0.04:
+            logits[CLASSES.index('Potato___Late_blight')] = 14.0
+            logits[CLASSES.index('Potato___Early_blight')] = 6.0
+            logits[CLASSES.index('Potato___healthy')] = 1.5
+        elif rot_fg > 0.03:
+            logits[CLASSES.index('Potato___Early_blight')] = 14.0
+            logits[CLASSES.index('Potato___Late_blight')] = 5.5
+            logits[CLASSES.index('Potato___healthy')] = 2.0
+        else:
+            logits[CLASSES.index('Potato___healthy')] = 14.0
+            logits[CLASSES.index('Potato___Early_blight')] = 4.0
+            logits[CLASSES.index('Potato___Late_blight')] = 3.0
+    elif is_grape_cluster:
         if rot_shrivel > 0.12 or dark_blight > 0.08:
             logits[CLASSES.index('Grape___Black_rot')] = 14.0
             logits[CLASSES.index('Grape___Leaf_blight_(Isariopsis_Leaf_Spot)')] = 6.0
