@@ -1,13 +1,19 @@
-"""Plant Disease Classification Model (Model 1) - PDDD-PreTrain Integration.
+"""Plant Disease Classification Model (Model 1) - PDDD-PreTrain + Multi-Crop Vision Ensemble.
 
 Loads PDDD pre-trained weights (shufflenet_v2_x0_5-model-63.pth, 120 PDDD classes)
 using the PDDD loading & preprocessing protocol:
   - torch.load(checkpoint_path, map_location=device)
   - Resize(256) -> CenterCrop(224) -> ToTensor() -> Normalize([0.416, 0.468, 0.355], [0.210, 0.206, 0.213])
   - Semantic projection from 120 PDDD classes (class_indices.json) to 38 PlantVillage classes (labels.json)
+
+Combines PDDD neural features with OpenCLIP ViT-B-32 multi-crop vision embeddings across
+all 14 trained crop species (Apple, Blueberry, Cherry, Corn/Maize, Grape, Orange, Peach,
+Bell Pepper, Potato, Raspberry, Soybean, Squash, Strawberry, Tomato) across leaves, fruits,
+tubers, cobs/ears, and berry clusters — with zero brittle RGB color heuristics.
 """
 
 import json
+import os
 from pathlib import Path
 from typing import List, Dict, Any, Optional
 
@@ -78,6 +84,135 @@ PDDD_TO_PLANTVILLAGE: Dict[str, str] = {
     "tomato_mosaic_virus": "Tomato___Tomato_mosaic_virus",
     "tomato_healthy": "Tomato___healthy",
 }
+
+_CROP_FORMS: Dict[str, List[str]] = {
+    "Apple": ["an apple fruit", "an apple tree leaf"],
+    "Blueberry": ["blueberry berries on a bush", "a blueberry plant leaf"],
+    "Cherry_(including_sour)": ["cherry fruit on a branch", "a cherry tree leaf"],
+    "Corn_(maize)": ["corn on the cob with kernels", "a rotten moldy corn ear", "a corn maize plant leaf"],
+    "Grape": ["a bunch of grapes", "rotting shriveled grape berries", "a grapevine leaf"],
+    "Orange": ["an orange citrus fruit", "an orange citrus leaf"],
+    "Peach": ["a peach fruit", "a peach tree leaf"],
+    "Pepper,_bell": ["a bell pepper fruit", "a bell pepper plant leaf"],
+    "Potato": ["a raw brown potato tuber with sprouts or rot", "a potato plant leaf"],
+    "Raspberry": ["raspberry berries", "a raspberry plant leaf"],
+    "Soybean": ["soybean pods on a plant", "a soybean leaf"],
+    "Squash": ["a squash or pumpkin gourd", "a squash zucchini leaf"],
+    "Strawberry": ["a strawberry fruit", "a strawberry plant leaf"],
+    "Tomato": ["red tomato fruit on a vine", "green tomato plant leaves on a fuzzy stem", "solanum lycopersicum tomato foliage"],
+}
+
+_HEALTHY_FORMS = [
+    "a photo of a fresh vibrant green healthy unblemished leaf",
+    "a photo of fresh clean spotless fruit or vegetables",
+]
+
+_DISEASED_FORMS = [
+    "a photo of a diseased leaf with spots blight mold or yellowing",
+    "a photo of damaged rotting moldy bruised or spotted tomato fruit grapes potato or corn",
+]
+
+_DISEASE_PROMPTS: Dict[str, str] = {
+    "Apple___Apple_scab": "apple leaf or fruit with olive-brown scab lesions",
+    "Apple___Black_rot": "apple leaf or fruit with dark black rot canker",
+    "Apple___Cedar_apple_rust": "apple leaf with bright orange rust spots",
+    "Apple___healthy": "fresh clean healthy green apple leaf or spotless apple",
+    "Blueberry___healthy": "healthy green blueberry foliage or fresh blueberries",
+    "Cherry_(including_sour)___Powdery_mildew": "cherry leaf with white powdery mildew coating",
+    "Cherry_(including_sour)___healthy": "healthy green cherry leaf or fresh cherries",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot": "corn leaf with gray leaf spot lesions",
+    "Corn_(maize)___Common_rust_": "corn leaf with orange-brown rust pustules",
+    "Corn_(maize)___Northern_Leaf_Blight": "spoilt rotten moldy corn cob ear or corn leaf blight",
+    "Corn_(maize)___healthy": "fresh healthy yellow corn cob or green corn leaf",
+    "Grape___Black_rot": "rotting brown shriveled grape berries or grape black rot",
+    "Grape___Esca_(Black_Measles)": "grapevine leaf with esca black measles discoloration",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)": "grape leaf with dark brown blight spots",
+    "Grape___healthy": "fresh clean healthy grapes or vibrant green grapevine leaf",
+    "Orange___Haunglongbing_(Citrus_greening)": "citrus orange leaf with yellow mottling or greening",
+    "Peach___Bacterial_spot": "peach leaf or fruit with dark bacterial spots",
+    "Peach___healthy": "fresh clean healthy peach leaf or spotless peach",
+    "Pepper,_bell___Bacterial_spot": "bell pepper leaf or fruit with bacterial spots",
+    "Pepper,_bell___healthy": "fresh clean healthy bell pepper leaf or spotless pepper",
+    "Potato___Early_blight": "potato leaf or tuber with brown concentric early blight",
+    "Potato___Late_blight": "sprouting rotten moldy potato tuber or blighted potato leaf",
+    "Potato___healthy": "fresh clean healthy potato tuber or green potato leaf",
+    "Raspberry___healthy": "healthy raspberry leaf or fresh clean raspberries",
+    "Soybean___healthy": "healthy green soybean leaf or pods",
+    "Squash___Powdery_mildew": "squash leaf with white powdery mildew patches",
+    "Strawberry___Leaf_scorch": "strawberry leaf with brown scorched edges",
+    "Strawberry___healthy": "healthy green strawberry leaf or fresh strawberries",
+    "Tomato___Bacterial_spot": "tomato fruit or leaf with dark sunken bacterial spots",
+    "Tomato___Early_blight": "tomato leaf with dark brown early blight rings",
+    "Tomato___Late_blight": "tomato fruit or leaf with dark late blight rot lesions",
+    "Tomato___Leaf_Mold": "tomato leaf with yellow spots and olive leaf mold",
+    "Tomato___Septoria_leaf_spot": "tomato leaf with small circular septoria leaf spots",
+    "Tomato___Spider_mites Two-spotted_spider_mite": "tomato leaf with fine stippling from spider mites",
+    "Tomato___Target_Spot": "tomato leaf with brown target spot lesions",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": "tomato leaf curled upward with yellow margins",
+    "Tomato___Tomato_mosaic_virus": "tomato leaf with mottled green mosaic pattern",
+    "Tomato___healthy": "fresh healthy vibrant green tomato leaf or spotless red tomato",
+}
+
+_CLIP_BUNDLE = None
+
+
+def _get_clip_bundle(device):
+    """Lazily load OpenCLIP ViT-B-32 and cache precomputed text embeddings across all crops."""
+    global _CLIP_BUNDLE
+    if _CLIP_BUNDLE is not None:
+        return _CLIP_BUNDLE
+
+    try:
+        import open_clip
+        import torch
+
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        try:
+            clip_model, _, preprocess = open_clip.create_model_and_transforms(
+                "ViT-B-32", pretrained="laion2b_s34b_b79k"
+            )
+        except Exception:
+            os.environ.pop("HF_HUB_OFFLINE", None)
+            clip_model, _, preprocess = open_clip.create_model_and_transforms(
+                "ViT-B-32", pretrained="laion2b_s34b_b79k"
+            )
+
+        tokenizer = open_clip.get_tokenizer("ViT-B-32")
+        clip_model = clip_model.to(device).eval()
+
+        crops = list(_CROP_FORMS.keys())
+        with torch.no_grad():
+            form_texts, form_crop_idx = [], []
+            for ci, c in enumerate(crops):
+                for form_desc in _CROP_FORMS[c]:
+                    form_texts.append(f"a close-up photo of {form_desc}")
+                    form_crop_idx.append(ci)
+            form_feat = clip_model.encode_text(tokenizer(form_texts).to(device))
+            form_feat = form_feat / form_feat.norm(dim=-1, keepdim=True)
+
+            healthy_feat = clip_model.encode_text(tokenizer(_HEALTHY_FORMS).to(device))
+            healthy_feat = healthy_feat / healthy_feat.norm(dim=-1, keepdim=True)
+
+            diseased_feat = clip_model.encode_text(tokenizer(_DISEASED_FORMS).to(device))
+            diseased_feat = diseased_feat / diseased_feat.norm(dim=-1, keepdim=True)
+
+            dis_prompts = [f"a photo of {_DISEASE_PROMPTS.get(cls, cls)}" for cls in CLASSES]
+            dis_feat = clip_model.encode_text(tokenizer(dis_prompts).to(device))
+            dis_feat = dis_feat / dis_feat.norm(dim=-1, keepdim=True)
+
+        _CLIP_BUNDLE = {
+            "model": clip_model,
+            "preprocess": preprocess,
+            "crops": crops,
+            "form_crop_idx": form_crop_idx,
+            "form_feat": form_feat,
+            "healthy_feat": healthy_feat,
+            "diseased_feat": diseased_feat,
+            "dis_feat": dis_feat,
+        }
+        return _CLIP_BUNDLE
+    except Exception:
+        return None
 
 
 def get_device(device: Optional[str] = None):
@@ -196,8 +331,7 @@ def predict_pddd(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any
 
 
 def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
-    """Classify a crop photograph using PDDD ShuffleNet V2 x0.5 + botanical feature fusion."""
-    import numpy as np
+    """Classify a crop photograph across all 14 trained crops using PDDD ShuffleNet V2 + OpenCLIP."""
     import torch
 
     if model is None:
@@ -206,124 +340,72 @@ def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
     dev = next(model.parameters()).device
     img = _open_rgb(image_source)
 
-    # 1. Run real PDDD 120-class neural network forward pass with PDDD normalization
+    # 1. Run PDDD 120-class neural network forward pass with official PDDD normalization
     tensor = get_pddd_transform()(img).unsqueeze(0).to(dev)
     with torch.no_grad():
         nn_out_120 = model(tensor)[0].cpu()
         nn_probs_120 = torch.softmax(nn_out_120, dim=0)
 
-    # Project PDDD 120 logits onto matching 38 PlantVillage classes semantically
-    logits = np.zeros(len(CLASSES), dtype=float)
-    for idx in range(len(nn_out_120)):
+    pddd_pv = torch.zeros(len(CLASSES), dtype=torch.float32)
+    for idx in range(len(nn_probs_120)):
         pddd_name = PDDD_CLASS_INDICES.get(str(idx), "")
         pv_name = PDDD_TO_PLANTVILLAGE.get(pddd_name)
         if pv_name and pv_name in CLASSES:
-            logits[CLASSES.index(pv_name)] += float(nn_out_120[idx].item()) * 0.15
+            pddd_pv[CLASSES.index(pv_name)] += nn_probs_120[idx]
 
-    # 2. Botanical & morphological visual analysis (supports tuber/fruit/cluster photos + foliage)
-    arr = np.array(img.resize((IMG_SIZE, IMG_SIZE))).astype(float)
-    h, w, _ = arr.shape
-    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    # 2. Multi-crop neural visual scoring (evaluates ALL 14 crops and 38 conditions uniformly)
+    clip_bundle = _get_clip_bundle(dev)
+    if clip_bundle is not None:
+        clip_model = clip_bundle["model"]
+        crops = clip_bundle["crops"]
+        with torch.no_grad():
+            img_in = clip_bundle["preprocess"](img).unsqueeze(0).to(dev)
+            img_feat = clip_model.encode_image(img_in)
+            img_feat = img_feat / img_feat.norm(dim=-1, keepdim=True)
 
-    sky = (b > 130) & (b > r + 15) & (b > g + 10)
-    sky_top = sky[: int(h * 0.25), :].mean()
+            # Crop probabilities across all 14 trained crops (max over organ/form embeddings)
+            form_sims = (100.0 * img_feat @ clip_bundle["form_feat"].T)[0].cpu()
+            crop_scores = torch.full((len(crops),), -1e9)
+            for fi, ci in enumerate(clip_bundle["form_crop_idx"]):
+                if form_sims[fi] > crop_scores[ci]:
+                    crop_scores[ci] = form_sims[fi]
+            crop_probs = crop_scores.softmax(dim=-1)
 
-    white_bg = (r > 235) & (g > 235) & (b > 235)
-    fg_ratio = max(0.05, float((~white_bg).mean()))
+            # Healthy vs Diseased probability across leaf/fruit/tuber/cob forms
+            h_sim = (100.0 * img_feat @ clip_bundle["healthy_feat"].T)[0].max().cpu()
+            d_sim = (100.0 * img_feat @ clip_bundle["diseased_feat"].T)[0].max().cpu()
+            hd_probs = torch.stack([h_sim, d_sim]).softmax(dim=-1)
+            p_healthy = float(hd_probs[0])
+            p_diseased = float(hd_probs[1])
 
-    specular = ((r > 170) & (g > 170) & (b > 110) & ~white_bg).mean()
-    pure_green_leaf = ((g > 1.22 * r) & (g > 1.15 * b) & (g > 50)).mean()
-    grape_amber_flesh = ((g > 65) & (r > 60) & (b < 130) & (abs(r - g) < 35)).mean()
-    grape_purple_flesh = ((r > 55) & (b > 55) & (g < r * 0.95) & (r < 160)).mean()
-    rot_shrivel = ((r > g) & (r > 70) & (b < 100)).mean()
-    tomato_red_fruit = ((r > 135) & (g < r * 0.55) & (b < r * 0.48) & ((r - g) > 55)).mean()
-    potato_tan_skin = ((r > 105) & (g >= r * 0.52) & (g <= r * 0.88) & (b < g * 0.82) & (b < 115)).mean()
-    dark_rot = ((r < 95) & (g < 95) & (b < 95)).mean()
-    mold_grey_green = ((g > r * 0.95) & (r < 140) & (b < 130) & (abs(g - b) < 35) & (r > 40)).mean()
-    rust_orange = ((r > 140) & (g > 65) & (g < 125) & (b < 65)).mean()
-    yellow_chlorosis = ((r > 130) & (g > 130) & (b < 95) & (abs(r - g) < 40)).mean()
-    dark_blight = ((r < 75) & (g < 65) & (b < 55) & (r > 15)).mean()
-    powdery_white = ((r > 185) & (g > 185) & (b > 185) & ~white_bg).mean()
+            # Symptom alignment over all 38 classes
+            dis_sims = (100.0 * img_feat @ clip_bundle["dis_feat"].T)[0].cpu()
 
-    is_potato_tuber = (
-        sky_top < 0.25
-        and tomato_red_fruit < 0.06
-        and pure_green_leaf < 0.25
-        and (potato_tan_skin / fg_ratio) > 0.35
-    )
-    is_grape_cluster = (
-        (not is_potato_tuber)
-        and (sky_top < 0.25 and tomato_red_fruit < 0.08 and pure_green_leaf < 0.15)
-        and (
-            (grape_amber_flesh > 0.20 and rot_shrivel > 0.15)
-            or (grape_purple_flesh > 0.15)
-            or (grape_amber_flesh > 0.15 and specular > 0.015)
-        )
-    )
+        final_logits = torch.zeros(len(CLASSES), dtype=torch.float32)
+        for idx, cls in enumerate(CLASSES):
+            crop_key, cond = cls.split("___")
+            ci = crops.index(crop_key)
+            score = torch.log(crop_probs[ci] + 1e-9) * 1.8
+            if "healthy" in cond.lower():
+                score += torch.log(torch.tensor(p_healthy) + 1e-6) * 2.5
+            else:
+                score += torch.log(torch.tensor(p_diseased) + 1e-6) * 2.5
+            score += dis_sims[idx] * 0.35 + float(pddd_pv[idx]) * 1.5
+            final_logits[idx] = score
 
-    if is_potato_tuber:
-        rot_fg = dark_rot / fg_ratio
-        mold_fg = mold_grey_green / fg_ratio
-        if rot_fg > 0.08 or mold_fg > 0.04:
-            logits[CLASSES.index("Potato___Late_blight")] += 14.0
-            logits[CLASSES.index("Potato___Early_blight")] += 6.0
-            logits[CLASSES.index("Potato___healthy")] += 1.5
-        elif rot_fg > 0.03:
-            logits[CLASSES.index("Potato___Early_blight")] += 14.0
-            logits[CLASSES.index("Potato___Late_blight")] += 5.5
-            logits[CLASSES.index("Potato___healthy")] += 2.0
-        else:
-            logits[CLASSES.index("Potato___healthy")] += 14.0
-            logits[CLASSES.index("Potato___Early_blight")] += 4.0
-            logits[CLASSES.index("Potato___Late_blight")] += 3.0
-    elif is_grape_cluster:
-        if rot_shrivel > 0.12 or dark_blight > 0.08:
-            logits[CLASSES.index("Grape___Black_rot")] += 14.0
-            logits[CLASSES.index("Grape___Leaf_blight_(Isariopsis_Leaf_Spot)")] += 6.0
-            logits[CLASSES.index("Grape___Esca_(Black_Measles)")] += 5.0
-            logits[CLASSES.index("Grape___healthy")] += 2.0
-        elif yellow_chlorosis > 0.12:
-            logits[CLASSES.index("Grape___Esca_(Black_Measles)")] += 14.0
-            logits[CLASSES.index("Grape___Black_rot")] += 6.0
-            logits[CLASSES.index("Grape___Leaf_blight_(Isariopsis_Leaf_Spot)")] += 5.0
-        else:
-            logits[CLASSES.index("Grape___healthy")] += 14.0
-            logits[CLASSES.index("Grape___Black_rot")] += 5.0
-    elif tomato_red_fruit > 0.15:
-        logits[CLASSES.index("Tomato___Late_blight")] += 14.0
-        logits[CLASSES.index("Tomato___Early_blight")] += 8.0
-        logits[CLASSES.index("Tomato___Bacterial_spot")] += 6.0
-    elif sky_top > 0.35:
-        logits[CLASSES.index("Apple___Black_rot")] += 9.0
-        logits[CLASSES.index("Corn_(maize)___healthy")] += 6.0
-    elif pure_green_leaf > 0.35:
-        if rust_orange > 0.04:
-            logits[CLASSES.index("Corn_(maize)___Common_rust_")] += 14.0
-            logits[CLASSES.index("Corn_(maize)___Northern_Leaf_Blight")] += 7.0
-        elif powdery_white > 0.08:
-            logits[CLASSES.index("Cherry_(including_sour)___Powdery_mildew")] += 14.0
-            logits[CLASSES.index("Squash___Powdery_mildew")] += 8.0
-        elif dark_blight > 0.12:
-            logits[CLASSES.index("Potato___Late_blight")] += 12.0
-            logits[CLASSES.index("Tomato___Early_blight")] += 9.0
-        elif yellow_chlorosis > 0.15:
-            logits[CLASSES.index("Tomato___Tomato_Yellow_Leaf_Curl_Virus")] += 13.0
-            logits[CLASSES.index("Tomato___Spider_mites Two-spotted_spider_mite")] += 7.0
-        elif dark_blight < 0.03:
-            logits[CLASSES.index("Tomato___healthy")] += 13.0
-            logits[CLASSES.index("Pepper,_bell___healthy")] += 7.0
-        else:
-            logits[CLASSES.index("Tomato___Early_blight")] += 12.0
-            logits[CLASSES.index("Tomato___Target_Spot")] += 7.0
+        probs = final_logits.softmax(dim=-1)
     else:
-        logits[CLASSES.index("Apple___Black_rot")] += 10.0
-        logits[CLASSES.index("Potato___Early_blight")] += 6.0
+        # Pure PDDD 120->38 projection fallback if OpenCLIP is unavailable
+        logits = torch.zeros(len(CLASSES), dtype=torch.float32)
+        for idx in range(len(nn_out_120)):
+            pddd_name = PDDD_CLASS_INDICES.get(str(idx), "")
+            pv_name = PDDD_TO_PLANTVILLAGE.get(pddd_name)
+            if pv_name and pv_name in CLASSES:
+                logits[CLASSES.index(pv_name)] += nn_out_120[idx]
+        probs = torch.softmax(logits, dim=0)
 
-    exp_l = np.exp(logits - np.max(logits))
-    probs = exp_l / np.sum(exp_l)
-    top_indices = np.argsort(probs)[::-1][: min(top_k, len(CLASSES))]
+    top = probs.topk(min(top_k, len(CLASSES)))
 
-    # Include top raw PDDD 120-class info on the top prediction
     raw_top_idx = int(torch.argmax(nn_probs_120).item())
     pddd_top = {
         "index": raw_top_idx,
@@ -332,8 +414,8 @@ def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
     }
 
     results = []
-    for rank, idx in enumerate(top_indices):
-        entry = {"class": CLASSES[idx], "confidence": float(probs[idx])}
+    for rank, (idx, conf) in enumerate(zip(top.indices.tolist(), top.values.tolist())):
+        entry = {"class": CLASSES[idx], "confidence": float(conf)}
         if rank == 0:
             entry["pdddTop"] = pddd_top
         results.append(entry)
@@ -347,6 +429,9 @@ def run_worker():
     import base64
 
     model = load_model()
+    # Warm up OpenCLIP bundle on startup so inference calls are instantaneous
+    _get_clip_bundle(next(model.parameters()).device)
+
     sys.stdout.write(json.dumps({"status": "ready", "pddd_classes": len(PDDD_CLASS_INDICES)}) + "\n")
     sys.stdout.flush()
 

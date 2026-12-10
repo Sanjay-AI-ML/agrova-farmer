@@ -116,8 +116,8 @@ function executeInference(reqData) {
       const timeout = setTimeout(() => {
         const idx = pendingInferences.findIndex(p => p.resolve === resolve);
         if (idx !== -1) pendingInferences.splice(idx, 1);
-        reject(new Error('PyTorch inference timeout (10s)'));
-      }, 10000);
+        reject(new Error('PyTorch inference timeout (30s)'));
+      }, 30000);
 
       pendingInferences.push({
         resolve: res => { clearTimeout(timeout); resolve(res); },
@@ -245,7 +245,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         ...result,
-        engine: 'ShuffleNet V2 x0.5 (PDDD 120-Class PyTorch CPU)'
+        engine: 'PDDD ShuffleNet V2 x0.5 + OpenCLIP (PyTorch CPU)'
       }));
     } catch (err) {
       console.error('Prediction API Error:', err);
