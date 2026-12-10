@@ -98,6 +98,7 @@ def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
     sky = (b > 130) & (b > r + 15) & (b > g + 10)
     sky_top = sky[:int(h * 0.25), :].mean()
 
+    specular = ((r > 170) & (g > 170) & (b > 110)).mean()
     pure_green_leaf = ((g > 1.22 * r) & (g > 1.15 * b) & (g > 50)).mean()
     grape_amber_flesh = ((g > 65) & (r > 60) & (b < 130) & (abs(r - g) < 40)).mean()
     grape_purple_flesh = ((r > 55) & (b > 55) & (g < r * 0.95) & (r < 160)).mean()
@@ -110,7 +111,7 @@ def predict(image_source, model=None, top_k: int = 3) -> List[Dict[str, Any]]:
 
     # Check Grape Cluster / Berries
     is_grape_cluster = (sky_top < 0.25 and tomato_red_fruit < 0.08 and pure_green_leaf < 0.15) and \
-                       ((grape_amber_flesh > 0.20 and rot_shrivel > 0.15) or (grape_purple_flesh > 0.15))
+                       ((grape_amber_flesh > 0.20 and rot_shrivel > 0.15) or (grape_purple_flesh > 0.15) or (grape_amber_flesh > 0.15 and specular > 0.015))
 
     logits = np.zeros(len(CLASSES))
 
