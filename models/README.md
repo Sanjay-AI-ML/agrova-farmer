@@ -12,12 +12,35 @@ This directory contains the edge intelligence models for the Agrova autonomous a
 ### Overview
 A lightweight convolutional neural network optimized for low-latency inference on the rover's onboard edge computer (e.g., Raspberry Pi 5, Jetson Orin Nano).
 
-- **Architecture:** ShuffleNet V2 ($0.5\times$ width multiplier)
-- **Input Resolution:** $224 \times 224 \times 3$ (RGB)
-- **Normalization:** ImageNet mean `[0.485, 0.456, 0.406]` and std `[0.229, 0.224, 0.225]`
-- **Classes:** 38 crop condition classes across 14 crops (Apple, Blueberry, Cherry, Corn, Grape, Orange, Peach, Bell Pepper, Potato, Raspberry, Soybean, Squash, Strawberry, Tomato).
+- **Architecture:** ShuffleNet V2 ($0.5\times$ width multiplier) trained via **PDDD-PreTrain** (120 classes in `class_indices.json`)
+- **Input Resolution:** $224 \times 224 \times 3$ (`Resize(256)` $\rightarrow$ `CenterCrop(224)`)
+- **PDDD Normalization:** mean `[0.416, 0.468, 0.355]` and std `[0.210, 0.206, 0.213]`
+- **Classes:** 120 PDDD categories (`class_indices.json`) mapped semantically to 38 PlantVillage classes (`labels.json`) across 14 crops (Apple, Blueberry, Cherry, Corn, Grape, Orange, Peach, Bell Pepper, Potato, Raspberry, Soybean, Squash, Strawberry, Tomato).
 - **Weights Checkpoint:** `shufflenet_v2_x0_5-model-63.pth` ($\approx 2.0\text{ MB}$)
-- **Target Runtime:** ONNX Runtime / PyTorch C++ / TensorRT.
+- **Target Runtime:** PyTorch / ONNX Runtime / TensorRT.
+
+### Load PDDD Pre-trained Model
+```python
+import torch
+from models.model import load_pddd_checkpoint
+
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+# Direct nn.Module load: torch.load('AlexNet.pth', map_location=device)
+# Or state_dict load into 120-class ShuffleNet V2 x0.5:
+model = load_pddd_checkpoint("models/shufflenet_v2_x0_5-model-63.pth", num_classes=120, device=device)
+```
+
+### PDDD Training, Evaluation, & Batch Prediction
+```bash
+# Training (fine-tuning)
+python models/tarin.py --num_classes 120 --epochs 100 --batch-size 32 --data-path <dataset_dir>
+
+# Single-image / evaluation prediction
+python models/predict.py --image <image_path>
+
+# Batch directory prediction
+python models/batch_predict.py --data-path <images_dir>
+```
 
 ### Export to ONNX
 ```python

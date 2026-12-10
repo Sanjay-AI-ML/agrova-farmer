@@ -205,10 +205,13 @@ const server = http.createServer(async (req, res) => {
       status: 'online',
       model1: {
         id: 'shufflenet_v2_x0_5',
-        name: 'Plant Disease Classifier (ShuffleNet V2 x0.5)',
+        name: 'Plant Disease Classifier (PDDD ShuffleNet V2 x0.5)',
         framework: 'PyTorch 2.15.0+cpu',
         inputSize: 224,
         classes: 38,
+        pdddClasses: 120,
+        pdddNormalization: { mean: [0.416, 0.468, 0.355], std: [0.210, 0.206, 0.213] },
+        classIndices: 'models/class_indices.json',
         checkpoint: 'models/shufflenet_v2_x0_5-model-63.pth',
         checkpointBytes: 1998109,
         liveWorkerActive: workerReady
@@ -242,7 +245,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         ...result,
-        engine: 'ShuffleNet V2 x0.5 (PyTorch CPU Neural Network)'
+        engine: 'ShuffleNet V2 x0.5 (PDDD 120-Class PyTorch CPU)'
       }));
     } catch (err) {
       console.error('Prediction API Error:', err);

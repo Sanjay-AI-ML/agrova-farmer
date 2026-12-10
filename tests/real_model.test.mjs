@@ -63,6 +63,8 @@ test('API /api/model-info reports live status of ShuffleNet V2 & Crop Advisory',
   assert.equal(res.body.status, 'online');
   assert.equal(res.body.model1.id, 'shufflenet_v2_x0_5');
   assert.equal(res.body.model1.classes, 38);
+  assert.equal(res.body.model1.pdddClasses, 120);
+  assert.ok(fs.existsSync(path.join(rootDir, 'models', 'class_indices.json')));
   assert.ok(res.body.model1.liveWorkerActive === true || res.body.model1.liveWorkerActive === false);
   assert.equal(res.body.model2.id, 'crop_treatment_advisory');
   assert.equal(res.body.model2.rules, 26);
