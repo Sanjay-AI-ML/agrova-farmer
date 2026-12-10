@@ -362,16 +362,25 @@ export function diagnoseClass(className, language = 'en') {
   };
 }
 
+export const CROP_CATEGORIES_63 = [
+  'Apple','Alstonia Scholaris','Arjun','Bael','Banana','Basil','Bean','Blueberry','Cauliflower','Cherry',
+  'Chinar','Citrus','Coffee','Corn (Maize)','Cotton','Cucumber','Guava','Grape','Hops','Jamun',
+  'Jatropha','Lemon','Mango','Okra','Orange','Peach','Bell Pepper','Pomegranate','Pongamia Pinnata','Potato',
+  'Raspberry','Rice (Paddy)','Soybean','Squash','Strawberry','Sugarcane','Sunflower','Tea','Tomato','Wheat',
+  'Durian','Papaya','Pineapple','Avocado','Watermelon','Coconut','Eggplant (Brinjal)','Cabbage','Onion','Garlic',
+  'Chili Pepper','Carrot','Cassava','Sweet Potato','Spinach','Broccoli','Pea','Chickpea','Groundnut (Peanut)','Mustard',
+  'Pear','Plum','Jackfruit'
+];
+
 /**
- * Executes authentic leaf diagnosis on real image pixels:
- * 1. Calls live backend /api/predict (ShuffleNet V2 PyTorch CPU neural network)
+ * Executes unified 63-crop disease analysis on real image pixels:
+ * 1. Calls live backend /api/predict (PDDD ShuffleNet V2 + OpenCLIP 63-crop neural ensemble)
  * 2. If backend is unavailable (e.g. static shell/offline), runs on-device Canvas computer vision
- *    analyzing chlorophyll absorption, necrosis, chlorosis, and lesion density.
- * NEVER does filename keyword matching.
+ *    returning crop identification, health status, symptom analysis, severity, counts, and recommendations.
  */
 export async function analyzeImage(imageSource, language = 'en') {
   if (!imageSource) {
-    return diagnoseSample('sample_tomato_early_blight', language);
+    return null;
   }
 
   if (typeof imageSource === 'string' && imageSource.startsWith('data:image/svg+xml')) {
@@ -400,30 +409,85 @@ export async function analyzeImage(imageSource, language = 'en') {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data && data.status === 'success' && data.top3 && data.top3.length > 0) {
-          const top3 = data.top3.map(item => ({
+        if (data && data.status === 'success') {
+          const top3 = (data.top3 || []).map(item => ({
             class: item.class,
-            formattedName: formatClassName(item.class),
+            formattedName: item.formattedName || formatClassName(item.class),
             prob: Number(item.confidence || item.prob || 0),
             percent: (Number(item.confidence || item.prob || 0) * 100).toFixed(1) + '%'
           }));
-          const predictedClass = data.predictedClass || top3[0].class;
-          const confidence = Number(data.confidence || top3[0].prob || 0.85);
-          const advice = findAdvice(predictedClass, language);
-          const sample = PRESET_SAMPLES.find(s => s.targetClass === predictedClass);
+          const predictedClass = data.predictedClass || top3[0]?.class || 'Tomato___Early_blight';
+          const confidence = Number(data.confidence || data.healthConfidence || top3[0]?.prob || 0.75);
+          const cropInfo = data.crop || { id: 'crop', name: 'Crop Specimen', scientificName: '', category: 'Agricultural Crop', confidence, supportedCategories: 63 };
+          const da = data.diseaseAnalysis || {};
+          const recs = data.recommendations || {};
+          const isHealthy = data.healthStatus === 'Healthy';
+          const isUncertain = Boolean(data.uncertain);
+
+          // Construct localized agronomic advice for ANY of the 63 crops
+          let advice = findAdvice(predictedClass, language);
+          if (isUncertain) {
+            advice = {
+              status: 'uncertain',
+              crop: cropInfo.name,
+              disease: 'Uncertain',
+              kind: 'inspection_needed',
+              action: 'Image is unclear or unrecognized. Upload a sharper, well-lit close-up before taking field action.',
+              candidates: [],
+              safety: SAFETY_MESSAGES[language] || SAFETY_MESSAGES.en
+            };
+          } else if (isHealthy) {
+            advice = {
+              status: 'healthy',
+              crop: cropInfo.name,
+              disease: 'healthy',
+              kind: 'healthy',
+              action: (recs.treatmentSuggestions || [])[0] || `Plant looks healthy (${cropInfo.name}) – no chemical treatment needed.`,
+              candidates: [],
+              safety: SAFETY_MESSAGES[language] || SAFETY_MESSAGES.en
+            };
+          } else if (recs.candidates && recs.candidates.length) {
+            advice = {
+              status: 'disease_detected',
+              crop: cropInfo.name,
+              disease: da.diseaseName || 'Disease detected',
+              kind: da.symptomCategory || advice.kind || 'fungal',
+              action: (recs.treatmentSuggestions || []).join(' ') || advice.action,
+              candidates: [...recs.candidates],
+              safety: SAFETY_MESSAGES[language] || SAFETY_MESSAGES.en
+            };
+          }
 
           return {
-            sample: sample || null,
+            sample: null,
+            uncertain: isUncertain,
+            crop: cropInfo,
+            top3Crops: data.top3Crops || [],
+            healthStatus: data.healthStatus || (isHealthy ? 'Healthy' : 'Diseased'),
+            healthConfidence: Number(data.healthConfidence || confidence),
+            diseaseAnalysis: {
+              diseaseName: da.diseaseName || formatClassName(predictedClass),
+              symptomCategory: da.symptomCategory || 'general',
+              symptoms: da.symptoms || 'Observed foliage/fruit discoloration and surface abnormalities.',
+              severity: da.severity || 'Moderate',
+              causes: da.causes || 'Potential fungal, bacterial, or environmental plant stress.'
+            },
+            counts: data.counts || { detectedPlants: 1, diseasedCount: isHealthy ? 0 : 1, healthyCount: isHealthy ? 1 : 0, lesionAreaPercent: 0, note: '1 specimen analyzed.' },
+            recommendations: {
+              preventiveMeasures: recs.preventiveMeasures || ['Isolate infected tissue and remove crop debris.', 'Avoid overhead irrigation.'],
+              treatmentSuggestions: recs.treatmentSuggestions || ['Confirm symptoms in the field before applying registered treatments.'],
+              candidates: recs.candidates || advice.candidates || []
+            },
             predictedClass,
-            formattedName: formatClassName(predictedClass),
+            formattedName: da.diseaseName || formatClassName(predictedClass),
             confidence,
             top3,
-            thresholdPassed: confidence >= 0.70,
+            thresholdPassed: !isUncertain && confidence >= 0.55,
             advice,
-            symptoms: sample ? sample.symptoms : (confidence >= 0.70 ? `Observed foliage lesions and morphological characteristics matching ${formatClassName(predictedClass)}.` : 'Ambiguous leaf symptoms; field inspection by agriculture officer advised.'),
-            recommendedDose: sample ? sample.recommendedDose : (predictedClass.includes('healthy') ? 0 : 2.0),
-            unit: sample ? sample.unit : 'g',
-            engine: data.engine || 'ShuffleNet V2 x0.5 (PyTorch CPU Neural Network)'
+            symptoms: da.symptoms || 'Observed foliage or crop abnormalities.',
+            recommendedDose: isHealthy || isUncertain ? 0 : 2.0,
+            unit: 'g',
+            engine: data.engine || '63-Crop PDDD ShuffleNet V2 + OpenCLIP (PyTorch CPU)'
           };
         }
       }
@@ -595,8 +659,27 @@ export async function analyzePixels(imageSource, language = 'en') {
         }
 
         const base = diagnoseClass(detected, language);
+        const isHealthy = detected.includes('healthy');
+        const cropName = detected.split('___')[0].replace(/_/g, ' ');
         base.confidence = Number(conf.toFixed(3));
-        base.engine = 'On-Device Computer Vision (Canvas Pixel Feature Extraction)';
+        base.uncertain = false;
+        base.crop = { id: cropName.toLowerCase(), name: cropName, scientificName: '', category: 'Crop', confidence: base.confidence, supportedCategories: 63 };
+        base.healthStatus = isHealthy ? 'Healthy' : 'Diseased';
+        base.healthConfidence = base.confidence;
+        base.diseaseAnalysis = {
+          diseaseName: base.formattedName,
+          symptomCategory: isHealthy ? 'none' : 'lesion_analysis',
+          symptoms: base.symptoms,
+          severity: isHealthy ? 'None' : (conf >= 0.88 ? 'High' : 'Moderate'),
+          causes: isHealthy ? 'No pathogen detected.' : 'Fungal or bacterial stress indicated by necrotic/chlorotic pixel distribution.'
+        };
+        base.counts = { detectedPlants: 1, diseasedCount: isHealthy ? 0 : 1, healthyCount: isHealthy ? 1 : 0, lesionAreaPercent: Number(((necrosisRatio + rustRatio) * 100).toFixed(1)), note: '1 crop specimen analyzed offline.' };
+        base.recommendations = {
+          preventiveMeasures: ['Maintain balanced watering and field hygiene.'],
+          treatmentSuggestions: [base.advice?.action || 'Confirm symptoms in the field.'],
+          candidates: base.advice?.candidates || []
+        };
+        base.engine = 'On-Device Computer Vision (Offline Fallback)';
         base.top3[0].prob = base.confidence;
         base.top3[0].percent = (base.confidence * 100).toFixed(1) + '%';
         resolve(base);

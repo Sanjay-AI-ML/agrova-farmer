@@ -1,0 +1,945 @@
+[
+  {
+    "id": "apple",
+    "name": "Apple",
+    "scientificName": "Malus domestica",
+    "category": "Fruit",
+    "forms": [
+      "an apple fruit",
+      "a diseased or rotting apple",
+      "an apple tree leaf"
+    ],
+    "typicalCauses": "fungal scab/rot (Venturia inaequalis, Botryosphaeria obtusa)",
+    "recommendedTreatments": [
+      "mancozeb",
+      "captan"
+    ]
+  },
+  {
+    "id": "alstonia_scholaris",
+    "name": "Alstonia Scholaris",
+    "scientificName": "Alstonia scholaris",
+    "category": "Forestry / Medicinal",
+    "forms": [
+      "alstonia scholaris tree leaf",
+      "alstonia foliage"
+    ],
+    "typicalCauses": "foliar fungal leaf spot or pest gall",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "neem oil"
+    ]
+  },
+  {
+    "id": "arjun",
+    "name": "Arjun",
+    "scientificName": "Terminalia arjuna",
+    "category": "Medicinal / Tree",
+    "forms": [
+      "arjun tree leaf",
+      "terminalia arjuna foliage"
+    ],
+    "typicalCauses": "leaf spot fungi or defoliating pest",
+    "recommendedTreatments": [
+      "copper oxychloride"
+    ]
+  },
+  {
+    "id": "bael",
+    "name": "Bael",
+    "scientificName": "Aegle marmelos",
+    "category": "Fruit / Medicinal",
+    "forms": [
+      "a bael fruit",
+      "a bael tree leaf"
+    ],
+    "typicalCauses": "bacterial canker or fungal leaf spot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "banana",
+    "name": "Banana",
+    "scientificName": "Musa acuminata",
+    "category": "Fruit",
+    "forms": [
+      "a banana fruit bunch",
+      "a banana plant leaf"
+    ],
+    "typicalCauses": "Sigatoka leaf spot, Cordana, or Fusarium wilt",
+    "recommendedTreatments": [
+      "propiconazole",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "basil",
+    "name": "Basil",
+    "scientificName": "Ocimum basilicum",
+    "category": "Herb",
+    "forms": [
+      "a basil plant leaf",
+      "sweet basil foliage"
+    ],
+    "typicalCauses": "downy mildew or bacterial leaf spot",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "bio-fungicide"
+    ]
+  },
+  {
+    "id": "bean",
+    "name": "Bean",
+    "scientificName": "Phaseolus vulgaris",
+    "category": "Legume",
+    "forms": [
+      "green bean pods",
+      "a bean plant leaf"
+    ],
+    "typicalCauses": "bean rust or angular leaf spot",
+    "recommendedTreatments": [
+      "azoxystrobin",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "blueberry",
+    "name": "Blueberry",
+    "scientificName": "Vaccinium corymbosum",
+    "category": "Fruit",
+    "forms": [
+      "blueberry berries",
+      "a blueberry plant leaf"
+    ],
+    "typicalCauses": "mummy berry or anthracnose",
+    "recommendedTreatments": [
+      "captan",
+      "azoxystrobin"
+    ]
+  },
+  {
+    "id": "cauliflower",
+    "name": "Cauliflower",
+    "scientificName": "Brassica oleracea",
+    "category": "Vegetable",
+    "forms": [
+      "a cauliflower head",
+      "a cauliflower leaf"
+    ],
+    "typicalCauses": "black rot (Xanthomonas) or downy mildew",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "metalaxyl"
+    ]
+  },
+  {
+    "id": "cherry",
+    "name": "Cherry",
+    "scientificName": "Prunus avium",
+    "category": "Fruit",
+    "forms": [
+      "cherry fruit",
+      "a cherry tree leaf"
+    ],
+    "typicalCauses": "powdery mildew or brown rot",
+    "recommendedTreatments": [
+      "wettable sulphur",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "chinar",
+    "name": "Chinar",
+    "scientificName": "Platanus orientalis",
+    "category": "Tree",
+    "forms": [
+      "a chinar maple-like leaf",
+      "platanus tree leaf"
+    ],
+    "typicalCauses": "anthracnose or powdery mildew",
+    "recommendedTreatments": [
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "citrus",
+    "name": "Citrus",
+    "scientificName": "Citrus spp.",
+    "category": "Fruit",
+    "forms": [
+      "a citrus fruit",
+      "a citrus tree leaf"
+    ],
+    "typicalCauses": "citrus canker, black spot, or greening",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "imidacloprid (vector)"
+    ]
+  },
+  {
+    "id": "coffee",
+    "name": "Coffee",
+    "scientificName": "Coffea arabica",
+    "category": "Cash Crop",
+    "forms": [
+      "coffee cherries on branch",
+      "a coffee plant leaf"
+    ],
+    "typicalCauses": "coffee leaf rust (Hemileia vastatrix) or miner",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "corn",
+    "name": "Corn (Maize)",
+    "scientificName": "Zea mays",
+    "category": "Cereal",
+    "forms": [
+      "corn on the cob with kernels",
+      "a spoilt moldy corn ear",
+      "a corn maize leaf"
+    ],
+    "typicalCauses": "ear rot, Northern leaf blight, or common rust",
+    "recommendedTreatments": [
+      "mancozeb",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "cotton",
+    "name": "Cotton",
+    "scientificName": "Gossypium hirsutum",
+    "category": "Cash Crop",
+    "forms": [
+      "cotton bolls",
+      "a cotton plant leaf"
+    ],
+    "typicalCauses": "bacterial blight, Alternaria leaf spot, or boll rot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "carbendazim"
+    ]
+  },
+  {
+    "id": "cucumber",
+    "name": "Cucumber",
+    "scientificName": "Cucumis sativus",
+    "category": "Vegetable",
+    "forms": [
+      "a cucumber fruit",
+      "a cucumber vine leaf"
+    ],
+    "typicalCauses": "downy mildew, powdery mildew, or anthracnose",
+    "recommendedTreatments": [
+      "chlorothalonil",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "guava",
+    "name": "Guava",
+    "scientificName": "Psidium guajava",
+    "category": "Fruit",
+    "forms": [
+      "a guava fruit",
+      "a guava tree leaf"
+    ],
+    "typicalCauses": "guava wilt or fruit anthracnose",
+    "recommendedTreatments": [
+      "carbendazim",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "grape",
+    "name": "Grape",
+    "scientificName": "Vitis vinifera",
+    "category": "Fruit",
+    "forms": [
+      "a bunch of grapes",
+      "rotting shriveled grape berries",
+      "a grapevine leaf"
+    ],
+    "typicalCauses": "black rot (Guignardia bidwellii) or powdery mildew",
+    "recommendedTreatments": [
+      "mancozeb",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "hops",
+    "name": "Hops",
+    "scientificName": "Humulus lupulus",
+    "category": "Cash Crop",
+    "forms": [
+      "hop cones",
+      "a hops plant leaf"
+    ],
+    "typicalCauses": "downy mildew or powdery mildew",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "wettable sulphur"
+    ]
+  },
+  {
+    "id": "jamun",
+    "name": "Jamun",
+    "scientificName": "Syzygium cumini",
+    "category": "Fruit",
+    "forms": [
+      "jamun purple berries",
+      "a jamun tree leaf"
+    ],
+    "typicalCauses": "leaf spot or fruit anthracnose",
+    "recommendedTreatments": [
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "jatropha",
+    "name": "Jatropha",
+    "scientificName": "Jatropha curcas",
+    "category": "Biofuel / Oilseed",
+    "forms": [
+      "jatropha fruit seeds",
+      "a jatropha leaf"
+    ],
+    "typicalCauses": "mosaic virus or powdery mildew",
+    "recommendedTreatments": [
+      "wettable sulphur",
+      "neem oil"
+    ]
+  },
+  {
+    "id": "lemon",
+    "name": "Lemon",
+    "scientificName": "Citrus limon",
+    "category": "Fruit",
+    "forms": [
+      "a yellow lemon fruit",
+      "a lemon tree leaf"
+    ],
+    "typicalCauses": "citrus canker or scab",
+    "recommendedTreatments": [
+      "copper oxychloride"
+    ]
+  },
+  {
+    "id": "mango",
+    "name": "Mango",
+    "scientificName": "Mangifera indica",
+    "category": "Fruit",
+    "forms": [
+      "a mango fruit",
+      "a mango tree leaf"
+    ],
+    "typicalCauses": "anthracnose or powdery mildew",
+    "recommendedTreatments": [
+      "carbendazim",
+      "wettable sulphur"
+    ]
+  },
+  {
+    "id": "okra",
+    "name": "Okra",
+    "scientificName": "Abelmoschus esculentus",
+    "category": "Vegetable",
+    "forms": [
+      "green okra pods",
+      "an okra plant leaf"
+    ],
+    "typicalCauses": "yellow vein mosaic virus or powdery mildew",
+    "recommendedTreatments": [
+      "imidacloprid (whitefly vector)",
+      "wettable sulphur"
+    ]
+  },
+  {
+    "id": "orange",
+    "name": "Orange",
+    "scientificName": "Citrus sinensis",
+    "category": "Fruit",
+    "forms": [
+      "an orange fruit",
+      "an orange tree leaf"
+    ],
+    "typicalCauses": "Huanglongbing (Citrus greening) or melanose",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "vector control"
+    ]
+  },
+  {
+    "id": "peach",
+    "name": "Peach",
+    "scientificName": "Prunus persica",
+    "category": "Fruit",
+    "forms": [
+      "a peach fruit",
+      "a rotting brown moldy peach fruit",
+      "a peach tree leaf"
+    ],
+    "typicalCauses": "brown rot (Monilinia fructicola) or bacterial spot",
+    "recommendedTreatments": [
+      "captan",
+      "copper fungicide"
+    ]
+  },
+  {
+    "id": "pepper",
+    "name": "Bell Pepper",
+    "scientificName": "Capsicum annuum",
+    "category": "Vegetable",
+    "forms": [
+      "a bell pepper fruit",
+      "a bell pepper plant leaf"
+    ],
+    "typicalCauses": "bacterial leaf spot (Xanthomonas) or anthracnose",
+    "recommendedTreatments": [
+      "copper hydroxide",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "pomegranate",
+    "name": "Pomegranate",
+    "scientificName": "Punica granatum",
+    "category": "Fruit",
+    "forms": [
+      "a pomegranate fruit",
+      "a pomegranate tree leaf"
+    ],
+    "typicalCauses": "bacterial blight or Cercospora fruit spot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "streptomycin (registered)"
+    ]
+  },
+  {
+    "id": "pongamia_pinnata",
+    "name": "Pongamia Pinnata",
+    "scientificName": "Millettia pinnata",
+    "category": "Oilseed / Tree",
+    "forms": [
+      "pongamia leaf",
+      "pongamia tree foliage"
+    ],
+    "typicalCauses": "leaf spot fungi or gall mites",
+    "recommendedTreatments": [
+      "wettable sulphur"
+    ]
+  },
+  {
+    "id": "potato",
+    "name": "Potato",
+    "scientificName": "Solanum tuberosum",
+    "category": "Tuber / Vegetable",
+    "forms": [
+      "a raw brown potato tuber with sprouts or rot",
+      "a potato plant leaf"
+    ],
+    "typicalCauses": "late blight (Phytophthora infestans) or early blight",
+    "recommendedTreatments": [
+      "mancozeb",
+      "metalaxyl-based mixture"
+    ]
+  },
+  {
+    "id": "raspberry",
+    "name": "Raspberry",
+    "scientificName": "Rubus idaeus",
+    "category": "Fruit",
+    "forms": [
+      "raspberry berries",
+      "a raspberry leaf"
+    ],
+    "typicalCauses": "gray mold (Botrytis) or spur blight",
+    "recommendedTreatments": [
+      "captan"
+    ]
+  },
+  {
+    "id": "rice",
+    "name": "Rice (Paddy)",
+    "scientificName": "Oryza sativa",
+    "category": "Cereal",
+    "forms": [
+      "rice paddy panicles",
+      "a rice plant leaf"
+    ],
+    "typicalCauses": "rice blast (Magnaporthe oryzae) or brown spot",
+    "recommendedTreatments": [
+      "tricyclazole",
+      "propiconazole"
+    ]
+  },
+  {
+    "id": "soybean",
+    "name": "Soybean",
+    "scientificName": "Glycine max",
+    "category": "Legume / Oilseed",
+    "forms": [
+      "soybean pods",
+      "a soybean leaf"
+    ],
+    "typicalCauses": "soybean rust or frogeye leaf spot",
+    "recommendedTreatments": [
+      "azoxystrobin",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "squash",
+    "name": "Squash",
+    "scientificName": "Cucurbita pepo",
+    "category": "Vegetable",
+    "forms": [
+      "a squash or pumpkin gourd",
+      "a squash plant leaf"
+    ],
+    "typicalCauses": "powdery mildew or downy mildew",
+    "recommendedTreatments": [
+      "wettable sulphur",
+      "triazole fungicide"
+    ]
+  },
+  {
+    "id": "strawberry",
+    "name": "Strawberry",
+    "scientificName": "Fragaria ananassa",
+    "category": "Fruit",
+    "forms": [
+      "a strawberry fruit",
+      "a strawberry leaf"
+    ],
+    "typicalCauses": "leaf scorch or gray mold",
+    "recommendedTreatments": [
+      "captan",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "sugarcane",
+    "name": "Sugarcane",
+    "scientificName": "Saccharum officinarum",
+    "category": "Cash Crop",
+    "forms": [
+      "sugarcane stalks",
+      "a sugarcane leaf"
+    ],
+    "typicalCauses": "red rot or smut",
+    "recommendedTreatments": [
+      "carbendazim",
+      "healthy seed setts"
+    ]
+  },
+  {
+    "id": "sunflower",
+    "name": "Sunflower",
+    "scientificName": "Helianthus annuus",
+    "category": "Oilseed",
+    "forms": [
+      "a sunflower bloom",
+      "a sunflower leaf"
+    ],
+    "typicalCauses": "downy mildew, leaf scars, or gray mold",
+    "recommendedTreatments": [
+      "metalaxyl",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "tea",
+    "name": "Tea",
+    "scientificName": "Camellia sinensis",
+    "category": "Beverage Crop",
+    "forms": [
+      "a tea plant bush",
+      "tea leaves"
+    ],
+    "typicalCauses": "blister blight, brown blight, or algal spot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "hexaconazole"
+    ]
+  },
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "scientificName": "Solanum lycopersicum",
+    "category": "Vegetable",
+    "forms": [
+      "red tomato fruit on a vine",
+      "green tomato plant leaves on a fuzzy stem"
+    ],
+    "typicalCauses": "early blight, late blight, or bacterial spot",
+    "recommendedTreatments": [
+      "mancozeb",
+      "chlorothalonil"
+    ]
+  },
+  {
+    "id": "wheat",
+    "name": "Wheat",
+    "scientificName": "Triticum aestivum",
+    "category": "Cereal",
+    "forms": [
+      "wheat grain spikes",
+      "a wheat leaf"
+    ],
+    "typicalCauses": "stripe/yellow rust, brown rust, or Septoria blotch",
+    "recommendedTreatments": [
+      "propiconazole",
+      "tebuconazole"
+    ]
+  },
+  {
+    "id": "durian",
+    "name": "Durian",
+    "scientificName": "Durio zibethinus",
+    "category": "Tropical Fruit",
+    "forms": [
+      "a spiky durian fruit whole or cut open showing yellow flesh",
+      "a durian tree leaf"
+    ],
+    "typicalCauses": "Phytophthora patch canker / fruit rot or leaf blight",
+    "recommendedTreatments": [
+      "phosphonate",
+      "metalaxyl-based fungicide"
+    ]
+  },
+  {
+    "id": "papaya",
+    "name": "Papaya",
+    "scientificName": "Carica papaya",
+    "category": "Fruit",
+    "forms": [
+      "a papaya fruit",
+      "a papaya plant leaf"
+    ],
+    "typicalCauses": "papaya ringspot virus or anthracnose",
+    "recommendedTreatments": [
+      "mancozeb",
+      "aphid vector control"
+    ]
+  },
+  {
+    "id": "pineapple",
+    "name": "Pineapple",
+    "scientificName": "Ananas comosus",
+    "category": "Fruit",
+    "forms": [
+      "a pineapple fruit",
+      "a pineapple plant"
+    ],
+    "typicalCauses": "heart rot (Phytophthora) or mealybug wilt",
+    "recommendedTreatments": [
+      "metalaxyl",
+      "clean planting slips"
+    ]
+  },
+  {
+    "id": "avocado",
+    "name": "Avocado",
+    "scientificName": "Persea americana",
+    "category": "Fruit",
+    "forms": [
+      "an avocado fruit whole or cut",
+      "an avocado tree leaf"
+    ],
+    "typicalCauses": "Phytophthora root rot or anthracnose",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "phosphonate"
+    ]
+  },
+  {
+    "id": "watermelon",
+    "name": "Watermelon",
+    "scientificName": "Citrullus lanatus",
+    "category": "Fruit",
+    "forms": [
+      "a watermelon fruit",
+      "a watermelon vine leaf"
+    ],
+    "typicalCauses": "anthracnose or gummy stem blight",
+    "recommendedTreatments": [
+      "chlorothalonil",
+      "azoxystrobin"
+    ]
+  },
+  {
+    "id": "coconut",
+    "name": "Coconut",
+    "scientificName": "Cocos nucifera",
+    "category": "Palm / Oilseed",
+    "forms": [
+      "coconuts on a palm",
+      "coconut palm fronds"
+    ],
+    "typicalCauses": "bud rot or basal stem rot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "tridemorph"
+    ]
+  },
+  {
+    "id": "eggplant",
+    "name": "Eggplant (Brinjal)",
+    "scientificName": "Solanum melongena",
+    "category": "Vegetable",
+    "forms": [
+      "a purple eggplant brinjal fruit",
+      "an eggplant leaf"
+    ],
+    "typicalCauses": "Phomopsis blight or bacterial wilt",
+    "recommendedTreatments": [
+      "mancozeb",
+      "crop rotation"
+    ]
+  },
+  {
+    "id": "cabbage",
+    "name": "Cabbage",
+    "scientificName": "Brassica oleracea var. capitata",
+    "category": "Vegetable",
+    "forms": [
+      "a green cabbage head",
+      "a cabbage leaf"
+    ],
+    "typicalCauses": "black rot or Alternaria leaf spot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "onion",
+    "name": "Onion",
+    "scientificName": "Allium cepa",
+    "category": "Vegetable",
+    "forms": [
+      "an onion bulb",
+      "green onion stalks"
+    ],
+    "typicalCauses": "purple blotch or Stemphylium blight",
+    "recommendedTreatments": [
+      "mancozeb",
+      "tebuconazole"
+    ]
+  },
+  {
+    "id": "garlic",
+    "name": "Garlic",
+    "scientificName": "Allium sativum",
+    "category": "Spice / Vegetable",
+    "forms": [
+      "a garlic bulb cloves",
+      "garlic plant leaves"
+    ],
+    "typicalCauses": "white rot or purple blotch",
+    "recommendedTreatments": [
+      "tebuconazole",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "chili",
+    "name": "Chili Pepper",
+    "scientificName": "Capsicum frutescens",
+    "category": "Spice / Vegetable",
+    "forms": [
+      "red or green chili peppers",
+      "a chili plant leaf"
+    ],
+    "typicalCauses": "anthracnose fruit rot or leaf curl virus",
+    "recommendedTreatments": [
+      "azoxystrobin",
+      "neem oil"
+    ]
+  },
+  {
+    "id": "carrot",
+    "name": "Carrot",
+    "scientificName": "Daucus carota",
+    "category": "Root Vegetable",
+    "forms": [
+      "orange carrot roots",
+      "carrot feathery foliage"
+    ],
+    "typicalCauses": "Alternaria leaf blight or cavity spot",
+    "recommendedTreatments": [
+      "chlorothalonil",
+      "azoxystrobin"
+    ]
+  },
+  {
+    "id": "cassava",
+    "name": "Cassava",
+    "scientificName": "Manihot esculenta",
+    "category": "Root / Tuber",
+    "forms": [
+      "cassava roots",
+      "a cassava palmate leaf"
+    ],
+    "typicalCauses": "cassava mosaic disease or brown streak",
+    "recommendedTreatments": [
+      "certified virus-free cuttings",
+      "whitefly control"
+    ]
+  },
+  {
+    "id": "sweet_potato",
+    "name": "Sweet Potato",
+    "scientificName": "Ipomoea batatas",
+    "category": "Root / Tuber",
+    "forms": [
+      "a sweet potato tuber",
+      "sweet potato vine leaves"
+    ],
+    "typicalCauses": "scurf, black rot, or feathery mottle virus",
+    "recommendedTreatments": [
+      "disease-free slips",
+      "field sanitation"
+    ]
+  },
+  {
+    "id": "spinach",
+    "name": "Spinach",
+    "scientificName": "Spinacia oleracea",
+    "category": "Leafy Vegetable",
+    "forms": [
+      "fresh spinach leaves",
+      "a spinach plant"
+    ],
+    "typicalCauses": "downy mildew or Cercospora leaf spot",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "resistant varieties"
+    ]
+  },
+  {
+    "id": "broccoli",
+    "name": "Broccoli",
+    "scientificName": "Brassica oleracea var. italica",
+    "category": "Vegetable",
+    "forms": [
+      "a green broccoli head",
+      "a broccoli plant leaf"
+    ],
+    "typicalCauses": "downy mildew or black rot",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "pea",
+    "name": "Pea",
+    "scientificName": "Pisum sativum",
+    "category": "Legume",
+    "forms": [
+      "green pea pods",
+      "a pea plant leaf"
+    ],
+    "typicalCauses": "powdery mildew or Ascochyta blight",
+    "recommendedTreatments": [
+      "wettable sulphur",
+      "mancozeb"
+    ]
+  },
+  {
+    "id": "chickpea",
+    "name": "Chickpea",
+    "scientificName": "Cicer arietinum",
+    "category": "Legume",
+    "forms": [
+      "chickpea pods",
+      "chickpea plant foliage"
+    ],
+    "typicalCauses": "Ascochyta blight or Fusarium wilt",
+    "recommendedTreatments": [
+      "chlorothalonil",
+      "seed treatment"
+    ]
+  },
+  {
+    "id": "groundnut",
+    "name": "Groundnut (Peanut)",
+    "scientificName": "Arachis hypogaea",
+    "category": "Legume / Oilseed",
+    "forms": [
+      "peanut pods kernels",
+      "a groundnut plant leaf"
+    ],
+    "typicalCauses": "tikka leaf spot or collar rot",
+    "recommendedTreatments": [
+      "mancozeb",
+      "carbendazim"
+    ]
+  },
+  {
+    "id": "mustard",
+    "name": "Mustard",
+    "scientificName": "Brassica juncea",
+    "category": "Oilseed",
+    "forms": [
+      "mustard yellow flowers pods",
+      "a mustard plant leaf"
+    ],
+    "typicalCauses": "Alternaria blight or white rust",
+    "recommendedTreatments": [
+      "mancozeb",
+      "metalaxyl"
+    ]
+  },
+  {
+    "id": "pear",
+    "name": "Pear",
+    "scientificName": "Pyrus communis",
+    "category": "Fruit",
+    "forms": [
+      "a pear fruit",
+      "a pear tree leaf"
+    ],
+    "typicalCauses": "fire blight or pear scab",
+    "recommendedTreatments": [
+      "copper fungicide",
+      "captan"
+    ]
+  },
+  {
+    "id": "plum",
+    "name": "Plum",
+    "scientificName": "Prunus domestica",
+    "category": "Fruit",
+    "forms": [
+      "purple plum fruit",
+      "a plum tree leaf"
+    ],
+    "typicalCauses": "brown rot or plum pox",
+    "recommendedTreatments": [
+      "captan",
+      "sanitation pruning"
+    ]
+  },
+  {
+    "id": "jackfruit",
+    "name": "Jackfruit",
+    "scientificName": "Artocarpus heterophyllus",
+    "category": "Tropical Fruit",
+    "forms": [
+      "a spiky green jackfruit",
+      "a jackfruit tree leaf"
+    ],
+    "typicalCauses": "Rhizopus fruit rot or pink disease",
+    "recommendedTreatments": [
+      "copper oxychloride",
+      "mancozeb"
+    ]
+  }
+]

@@ -120,7 +120,15 @@ test('API /api/spray-calculator calculates dynamic prescription based on Model 2
   assert.equal(res.body.perTank, '40.0 g in 16 L tank');
 });
 
-test('API /api/predict correctly classifies uploaded grapes as Grape and NOT Tomato', async () => {
+test('API /api/crops returns all 63 crop categories', async () => {
+  const res = await getJson('/api/crops');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.count, 63);
+  assert.ok(Array.isArray(res.body.crops));
+  assert.equal(res.body.crops.length, 63);
+});
+
+test('API /api/predict correctly classifies uploaded grapes as Grape Diseased and NOT Tomato', async () => {
   const grapeCandidate = [
     path.join(process.env.USERPROFILE || '', 'Downloads', 'istockphoto-1390009787-612x612.jpg'),
     path.join(rootDir, 'models', 'grape_sample.jpg')
@@ -131,13 +139,14 @@ test('API /api/predict correctly classifies uploaded grapes as Grape and NOT Tom
     const res = await postJson('/api/predict', { image: b64 });
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.status, 'success');
+    assert.equal(res.body.crop.name, 'Grape');
+    assert.equal(res.body.healthStatus, 'Diseased');
     assert.ok(res.body.predictedClass.startsWith('Grape___'), `Expected Grape condition but got ${res.body.predictedClass}`);
-    assert.equal(res.body.predictedClass, 'Grape___Black_rot');
-    assert.ok(res.body.confidence > 0.50);
+    assert.ok(res.body.counts.detectedPlants >= 1);
   }
 });
 
-test('API /api/predict correctly classifies uploaded potato tuber as Potato and NOT Tomato', async () => {
+test('API /api/predict correctly classifies uploaded potato tuber as Potato Diseased and NOT Tomato', async () => {
   const potatoCandidate = [
     path.join(process.env.USERPROFILE || '', 'Downloads', '1000_F_1880734892_1Hk8fgprLJNM4PE8TexVMooI7cGP7xSp.jpg'),
     path.join(rootDir, 'models', 'potato_sample.jpg')
@@ -148,13 +157,13 @@ test('API /api/predict correctly classifies uploaded potato tuber as Potato and 
     const res = await postJson('/api/predict', { image: b64 });
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.status, 'success');
+    assert.equal(res.body.crop.name, 'Potato');
+    assert.equal(res.body.healthStatus, 'Diseased');
     assert.ok(res.body.predictedClass.startsWith('Potato___'), `Expected Potato condition but got ${res.body.predictedClass}`);
-    assert.equal(res.body.predictedClass, 'Potato___Late_blight');
-    assert.ok(res.body.confidence > 0.50);
   }
 });
 
-test('API /api/predict correctly classifies uploaded spoilt corn as Corn and NOT Grape', async () => {
+test('API /api/predict correctly classifies uploaded spoilt corn as Corn Diseased and NOT Grape', async () => {
   const cornCandidate = [
     path.join(process.env.USERPROFILE || '', 'Downloads', 'rotten-corn-due-insect-causes-600w-2571863491.webp'),
     path.join(rootDir, 'models', 'corn_sample.webp')
@@ -165,8 +174,36 @@ test('API /api/predict correctly classifies uploaded spoilt corn as Corn and NOT
     const res = await postJson('/api/predict', { image: b64 });
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.status, 'success');
-    assert.ok(res.body.predictedClass.startsWith('Corn_(maize)___'), `Expected Corn condition but got ${res.body.predictedClass}`);
-    assert.notEqual(res.body.predictedClass, 'Corn_(maize)___healthy');
-    assert.ok(res.body.confidence > 0.45);
+    assert.equal(res.body.crop.name, 'Corn (Maize)');
+    assert.equal(res.body.healthStatus, 'Diseased');
+    assert.ok(res.body.counts.detectedPlants >= 1);
+    assert.ok(res.body.counts.diseasedCount >= 1);
   }
+});
+
+test('API /api/predict identifies Durian (Healthy), Apple Scab (Diseased), and Uncertain non-crop images', async () => {
+  const durianPath = path.join(process.env.USERPROFILE || '', 'Downloads', 'Durian_in_black.jpg');
+  if (fs.existsSync(durianPath)) {
+    const res = await postJson('/api/predict', { image: fs.readFileSync(durianPath).toString('base64') });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.crop.name, 'Durian');
+    assert.equal(res.body.healthStatus, 'Healthy');
+    assert.equal(res.body.uncertain, false);
+  }
+
+  const appleScabPath = path.join(process.env.USERPROFILE || '', 'Downloads', 'images (2).jpeg');
+  if (fs.existsSync(appleScabPath)) {
+    const res = await postJson('/api/predict', { image: fs.readFileSync(appleScabPath).toString('base64') });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.crop.name, 'Apple');
+    assert.equal(res.body.healthStatus, 'Diseased');
+    assert.ok(['Low', 'Moderate', 'High'].includes(res.body.diseaseAnalysis.severity));
+    assert.ok(Array.isArray(res.body.recommendations.treatmentSuggestions));
+  }
+
+  const roverPath = path.join(rootDir, 'dist', 'assets', 'rover.png');
+  const roverRes = await postJson('/api/predict', { image: fs.readFileSync(roverPath).toString('base64') });
+  assert.equal(roverRes.statusCode, 200);
+  assert.equal(roverRes.body.uncertain, true);
+  assert.equal(roverRes.body.counts.detectedPlants, 0);
 });

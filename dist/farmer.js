@@ -4,7 +4,7 @@ import {initializeFarmer,syncInbox,mergePushInbox,voiceKeys,showPhoneMessage} fr
 import {playClips,stopVoice} from './farmer-voice.js';
 import {isStale} from './domain.js';
 import {readIncoming} from './storage.js';
-import {PLANT_CLASSES,ADVISORY_RULES,findAdvice,sprayRequirement,formatClassName,PRESET_SAMPLES,diagnoseSample,diagnoseClass,analyzeImage} from './crop-advisory.js';
+import {PLANT_CLASSES,CROP_CATEGORIES_63,ADVISORY_RULES,findAdvice,sprayRequirement,formatClassName,diagnoseClass,analyzeImage} from './crop-advisory.js';
 export const FARMER_PAGES=['home','farm','messages','machine','advisor','help','phone','language'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sound='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Zm13-2a7 7 0 0 1 0 10m3-13a11 11 0 0 1 0 16"/></svg>';
@@ -13,7 +13,7 @@ const button=(text,action,value='',className='',label='')=>`<button class="farm-
 const link=(text,url,className='')=>`<a class="farm-button ${className}" href="#${url}">${text}</a>`;
 export function createFarmerExperience(ctx){
  let currentPage='home',lastPlayed=null,announcing=false;
- const advisorState={sampleId:'sample_tomato_early_blight',customImageUri:PRESET_SAMPLES[0]?.imageUri||null,activeClass:'Tomato___Early_blight',diagnosed:null,isAnalyzing:false,calc:{dose:2.0,area:null,waterRate:400,tankVol:16,unit:'g'},sprayResult:null};
+ const advisorState={customImageUri:null,activeClass:'Tomato___Early_blight',diagnosed:null,isAnalyzing:false,calc:{dose:2.0,area:null,waterRate:400,tankVol:16,unit:'g'},sprayResult:null};
  const state=()=>ctx.getState(), prefs=()=>state().farmer, t=()=>textFor(prefs().language);
  const source=entry=>t()[entry?.source||state().source];
  const zone=entry=>state().zones.find(z=>z.id===entry.zone);
@@ -38,31 +38,49 @@ export function createFarmerExperience(ctx){
  function phone(){return `<div class="farmer-title"><h1>${t().more}</h1></div><section class="farm-phone-card"><h2>${t().voiceFeature}</h2>${button(`${sound}${prefs().voiceAlerts?t().voiceDisable:t().voiceOff}`,'toggle-voice','','listen-button')}<p>${t().voiceHint}</p></section><section class="farm-phone-card"><h2>${t().notificationFeature}</h2>${button(`✉ ${prefs().phoneNotifications?t().notifyOff:t().phoneOff}`,'notification-permission','','outline-button')}<p>${t().phoneHint}</p><p class="farm-note">${t().needsHub}</p></section><section class="farm-phone-card">${button(`${sound}${t().test}`,'test-message','','listen-button')}${link(t().languageButton,'language','outline-button')}${link(t().expert,'settings','helper-link')}<p class="farm-note">${t().helperHint}</p></section>`;}
  function language(){return `<div class="farmer-title"><h1>${t().languageButton}</h1></div>${languages()}${link(t().back,'home','outline-button')}`;}
  function advisor(){
-  if(!advisorState.diagnosed){
-    advisorState.diagnosed=diagnoseSample(advisorState.sampleId,prefs().language);
-    advisorState.activeClass=advisorState.diagnosed.predictedClass;
-    advisorState.calc.dose=advisorState.diagnosed.recommendedDose||2.0;
-    advisorState.calc.unit=advisorState.diagnosed.unit||'g';
-  }
   if(advisorState.calc.area===null){
     advisorState.calc.area=Number(state().farm?.areaHa)||0.5;
   }
   advisorState.sprayResult=sprayRequirement(advisorState.calc.dose,advisorState.calc.area,advisorState.calc.waterRate,advisorState.calc.tankVol,advisorState.calc.unit);
   const diag=advisorState.diagnosed;
-  const advice=findAdvice(advisorState.activeClass,prefs().language);
+  const advice=(diag&&diag.advice)?diag.advice:findAdvice(advisorState.activeClass,prefs().language);
   const spray=advisorState.sprayResult;
+  const statusText=diag?(diag.uncertain?'Uncertain':(diag.healthStatus||'Unknown')):'Ready';
+  const statusClass=diag?(diag.uncertain?'warn':(diag.healthStatus==='Healthy'?'':'warn')):'blue';
+  const cropName=diag?.crop?.name||diag?.formattedName||'Upload or capture any crop';
+  const counts=diag?.counts||{detectedPlants:0,diseasedCount:0,healthyCount:0,lesionAreaPercent:0};
+  const da=diag?.diseaseAnalysis||{diseaseName:'',severity:'None',symptoms:'',causes:[]};
+  const recs=diag?.recommendations||{preventiveMeasures:[],treatmentSuggestions:[],candidates:[]};
+  const rankings=diag?.top3||[];
 
   return `<div class="farmer-title"><div><h1>${t().advisor}</h1><p>${t().advisorDesc}</p></div>${button(sound,'play-phrase','crop','round-listen',t().listen)}</div>${provenance()}`+
-  `<section class="advisor-panel"><div class="advisor-badge-row"><span class="advisor-badge">${t().model1Badge}</span><span class="advisor-badge ${diag.thresholdPassed?'':'warn'}">${diag.thresholdPassed?t().highConfidence:t().lowConfidence}</span></div>`+
+  `<section class="advisor-panel"><div class="advisor-badge-row"><span class="advisor-badge">${t().model1Badge}</span><span class="advisor-badge ${statusClass}">${esc(diag?statusText:`${CROP_CATEGORIES_63.length} Supported Crops`)}</span></div>`+
   `<h2>${t().scanTestTitle}</h2><p class="farm-note">${t().scanTestDesc}</p>`+
-  `<div class="advisor-samples-grid" role="group" aria-label="${t().sampleLeaves}">`+
-  PRESET_SAMPLES.map(s=>`<button class="advisor-sample-btn ${s.id===advisorState.sampleId&&!advisorState.customImageUri?'selected':''}" data-farm="select-leaf-sample" data-value="${esc(s.id)}"><span class="advisor-sample-icon">${picture(s.targetClass.includes('healthy')?'soil':'crop')}</span><strong>${esc(s.crop)}</strong><small>${esc(s.diseaseName)}</small></button>`).join('')+
+  `<div class="advisor-preview-box">${advisorState.customImageUri?`<img src="${advisorState.customImageUri}" alt="Uploaded crop photo preview" class="advisor-preview-img">`:`<div class="advisor-preview-img">${picture('crop')}</div>`}<div class="advisor-preview-info"><h3>${esc(diag?cropName:`${CROP_CATEGORIES_63.length} Supported Crop Categories`)}</h3><p>${esc(diag?(diag.uncertain?da.symptoms:`${diag.crop?.scientificName||''} ${diag.crop?.category?'· '+diag.crop.category:''}`):'Upload or capture a photo of leaves, fruits, tubers, pods, cobs, or berries from any of our 63 supported crops.')}</p>${advisorState.isAnalyzing?`<div class="scanning-badge" style="padding:8px 12px;background:#e2f5e8;color:#185a28;border-radius:8px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin:8px 0"><span>⚡</span> Analyzing crop &amp; disease symptoms across 63 categories...</div>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="leaf-uploader" accept="image/*" style="display:none"><input type="file" id="leaf-camera" accept="image/*" capture="environment" style="display:none"><button class="farm-button outline-button" data-farm="trigger-leaf-upload" style="min-height:44px;font-size:14px;padding:8px 14px">${picture('camera')} ${t().uploadPhoto||'Upload Crop Photo'}</button><button class="farm-button outline-button" data-farm="trigger-camera-capture" style="min-height:44px;font-size:14px;padding:8px 14px">${picture('camera')} ${t().capturePhoto||'Capture Photo'}</button>${advisorState.customImageUri?`<button class="farm-button listen-button" data-farm="run-model1-scan" style="min-height:44px;font-size:14px;padding:8px 14px">⚡ ${t().analyzeLeaf}</button>`:''}</div></div></div>`+
+  (diag?`<div class="diagnosis-result-card">`+
+  (diag.uncertain?`<div style="padding:12px 14px;border-radius:10px;background:#fff4e5;border:1px solid #f0c36d;color:#6d4700;margin-bottom:14px"><strong>Uncertain / Low Confidence:</strong> ${esc(da.symptoms||'Could not reliably identify a crop or disease in this image. Please upload a clearer, closer photo of the plant or fruit.')}</div>`:'')+
+  `<div class="diagnosis-header"><div><span class="farm-kicker">${t().cropDetectedLabel||'Identified Crop'}</span><h3 class="diagnosis-title">${esc(cropName)}</h3><small style="color:#577457;display:block;margin-top:2px">${esc(diag.crop?.scientificName||'')} ${diag.crop?.category?'· '+esc(diag.crop.category):''} · ${esc(diag.engine||'Unified 63-Crop Engine')}</small></div><span class="confidence-meter ${diag.uncertain||diag.healthStatus==='Diseased'?'low':''}">${esc(statusText)} · ${((diag.healthConfidence||diag.confidence||0)*100).toFixed(1)}%</span></div>`+
+  `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0">`+
+  `<div style="padding:10px 12px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().healthStatusLabel||'Health Status'}</span><div style="font-size:16px;font-weight:700;margin-top:4px;color:${diag.healthStatus==='Healthy'?'#185a28':(diag.uncertain?'#8a5a00':'#9b2c2c')}">${esc(statusText)}</div></div>`+
+  `<div style="padding:10px 12px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().detectionCountLabel||'Detected Plants'}</span><div style="font-size:16px;font-weight:700;margin-top:4px">${counts.detectedPlants} plants</div><small style="color:#577457">${counts.healthyCount??0} healthy · ${counts.diseasedCount??0} diseased</small></div>`+
+  `<div style="padding:10px 12px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().diseasedCountLabel||'Diseased Plants'}</span><div style="font-size:16px;font-weight:700;margin-top:4px;color:${counts.diseasedCount>0?'#9b2c2c':'#185a28'}">${counts.diseasedCount} affected</div><small style="color:#577457">${counts.lesionAreaPercent??0}% affected area</small></div>`+
+  `<div style="padding:10px 12px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().severityLabel||'Severity'}</span><div style="font-size:16px;font-weight:700;margin-top:4px">${esc(da.severity||'None')}</div></div>`+
   `</div>`+
-  `<div class="advisor-preview-box">${advisorState.customImageUri?`<img src="${advisorState.customImageUri}" alt="Leaf photo preview" class="advisor-preview-img">`:`<div class="advisor-preview-img">${picture('crop')}</div>`}<div class="advisor-preview-info"><h3>${esc(diag.formattedName)}</h3><p>${esc(diag.symptoms)}</p>${advisorState.isAnalyzing?`<div class="scanning-badge" style="padding:8px 12px;background:#e2f5e8;color:#185a28;border-radius:8px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin:8px 0"><span>⚡</span> Neural network analyzing leaf pixels (ShuffleNet V2)...</div>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="file" id="leaf-uploader" accept="image/*" style="display:none"><button class="farm-button outline-button" data-farm="trigger-leaf-upload" style="min-height:44px;font-size:14px;padding:8px 14px">${picture('camera')} ${t().uploadPhoto}</button><button class="farm-button listen-button" data-farm="run-model1-scan" style="min-height:44px;font-size:14px;padding:8px 14px">⚡ ${t().analyzeLeaf}</button></div></div></div>`+
-  `<div class="diagnosis-result-card"><div class="diagnosis-header"><div><span class="farm-kicker">${t().diagnosedAs}</span><h3 class="diagnosis-title">${esc(diag.formattedName)}</h3><small style="color:#577457;display:block;margin-top:2px">Engine: ${esc(diag.engine||'ShuffleNet V2 x0.5 (PyTorch CPU)')}</small></div><span class="confidence-meter ${diag.thresholdPassed?'':'low'}">${(diag.confidence*100).toFixed(1)}% · ${diag.thresholdPassed?'High':'Review'}</span></div>`+
-  `<div class="prob-rank-list"><span class="farm-kicker">${t().topRankings}</span>`+
-  diag.top3.map(item=>`<div class="prob-rank-item"><div class="prob-rank-labels"><span>${esc(item.formattedName)}</span><span>${item.percent}</span></div><div class="prob-bar-track"><div class="prob-bar-fill" style="width:${Math.round(item.prob*100)}%"></div></div></div>`).join('')+
-  `</div><p class="farm-note" style="margin-top:12px">${t().humanCheckDisclaimer}</p><button class="farm-button outline-button" data-farm="jump-to-calc" style="width:100%;margin-top:10px">${t().loadToCalc}</button></div></section>`+
+  `<div style="padding:12px 14px;border-radius:10px;background:#f9fbf9;border:1px solid #e1ece1;margin-bottom:14px">`+
+  `<span class="farm-kicker">Disease Analysis</span>`+
+  `<div style="font-weight:700;margin:4px 0">${esc(da.diseaseName||(diag.uncertain?'Inconclusive':'Healthy / No Disease Detected'))}</div>`+
+  `<p style="margin:4px 0 8px;color:#2e422e">${esc(da.symptoms||diag.symptoms||'')}</p>`+
+  (Array.isArray(da.causes)&&da.causes.length?`<div style="margin-top:8px"><span class="farm-kicker">${t().possibleCausesLabel||'Possible Causes'}</span><ul style="margin:4px 0 0 18px;padding:0">${da.causes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:'')+
+  `</div>`+
+  `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px">`+
+  `<div style="padding:12px 14px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().preventiveLabel||'Preventive Measures'}</span><ul style="margin:6px 0 0 18px;padding:0">${(recs.preventiveMeasures||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`+
+  `<div style="padding:12px 14px;border-radius:10px;background:#f4f8f4;border:1px solid #d9e8d9"><span class="farm-kicker">${t().treatmentLabel||'Treatment Suggestions'}</span><ul style="margin:6px 0 0 18px;padding:0">${(recs.treatmentSuggestions||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`+
+  `</div>`+
+  (rankings.length?`<div class="prob-rank-list"><span class="farm-kicker">${t().topRankings}</span>`+
+  rankings.map(item=>`<div class="prob-rank-item"><div class="prob-rank-labels"><span>${esc(item.formattedName||item.name)}</span><span>${item.percent||((item.prob||item.confidence||0)*100).toFixed(1)+'%'}</span></div><div class="prob-bar-track"><div class="prob-bar-fill" style="width:${Math.round((item.prob||item.confidence||0)*100)}%"></div></div></div>`).join('')+
+  `</div>`:'')+
+  `<p class="farm-note" style="margin-top:12px">${t().humanCheckDisclaimer}</p><button class="farm-button outline-button" data-farm="jump-to-calc" style="width:100%;margin-top:10px">${t().loadToCalc}</button></div>`:`<div class="diagnosis-result-card"><p class="farm-note" style="margin:0">Upload or capture an image of any crop or plant to run identification, healthy vs. diseased screening, instance counts, disease analysis, and treatment recommendations across all <strong>${CROP_CATEGORIES_63.length} supported crops</strong>.</p></div>`)+
+  `<details class="farm-note" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Supported Crop Categories (${CROP_CATEGORIES_63.length})</summary><p style="margin-top:6px;line-height:1.5">${esc(CROP_CATEGORIES_63.join(', '))}</p></details></section>`+
   `<section class="advisor-panel" id="model2-section"><div class="advisor-badge-row"><span class="advisor-badge">${t().model2Badge}</span><span class="advisor-badge blue">${esc(advice.kind||'treatment')}</span></div>`+
   `<h2>${t().treatmentAdviceTitle}</h2><div style="margin:14px 0"><label class="farm-kicker" for="select-crop-class">${t().diagnosedAs} / Class:</label><select class="calc-field" id="select-crop-class" style="width:100%;padding:12px;border:1.5px solid #cad8be;border-radius:12px;font-size:15px;background:#fff;margin-top:4px">`+
   PLANT_CLASSES.map(cls=>`<option value="${esc(cls)}" ${cls===advisorState.activeClass?'selected':''}>${esc(formatClassName(cls))}</option>`).join('')+
@@ -106,33 +124,29 @@ export function createFarmerExperience(ctx){
      case 'cancel-dialog':document.querySelector('#dialog').close();stopVoice();break;
      case 'approve-dialog':break;
      case 'disconnect-push':{const reg=await navigator.serviceWorker.ready;const subscription=await reg.pushManager?.getSubscription();if(subscription)await subscription.unsubscribe();prefs().phoneNotifications=false;save();ctx.render();ctx.toast(t().done);break;}
-      case 'select-leaf-sample':{
-        advisorState.sampleId=value;
-        const foundSample=PRESET_SAMPLES.find(s=>s.id===value);
-        advisorState.customImageUri=foundSample?.imageUri||null;
-        advisorState.diagnosed=diagnoseSample(value,prefs().language);
-        advisorState.activeClass=advisorState.diagnosed.predictedClass;
-        advisorState.calc.dose=advisorState.diagnosed.recommendedDose||2.0;
-        advisorState.calc.unit=advisorState.diagnosed.unit||'g';
-        ctx.render();
-        break;
-      }
       case 'trigger-leaf-upload':{
         document.querySelector('#leaf-uploader')?.click();
         break;
       }
+      case 'trigger-camera-capture':{
+        document.querySelector('#leaf-camera')?.click();
+        break;
+      }
       case 'run-model1-scan':{
+        if(!advisorState.customImageUri){
+          ctx.toast('Please upload or capture a crop photo first.');
+          break;
+        }
         advisorState.isAnalyzing=true;
         ctx.render();
-        const imgToScan=advisorState.customImageUri||PRESET_SAMPLES.find(s=>s.id===advisorState.sampleId)?.imageUri;
-        analyzeImage(imgToScan,prefs().language).then(res=>{
+        analyzeImage(advisorState.customImageUri,prefs().language).then(res=>{
           advisorState.diagnosed=res;
           advisorState.activeClass=res.predictedClass;
           advisorState.calc.dose=res.recommendedDose||2.0;
           advisorState.calc.unit=res.unit||'g';
           advisorState.isAnalyzing=false;
           ctx.render();
-          ctx.toast(`⚡ ShuffleNet V2: ${res.formattedName} (${(res.confidence*100).toFixed(1)}%)`);
+          ctx.toast(res.uncertain?'Low confidence — please upload a clearer crop photo.':`⚡ ${res.crop?.name||res.formattedName}: ${res.healthStatus} (${((res.healthConfidence||res.confidence)*100).toFixed(1)}%)`);
         }).catch(err=>{
           advisorState.isAnalyzing=false;
           ctx.render();
@@ -152,32 +166,36 @@ export function createFarmerExperience(ctx){
       }
    }
  });
+ function processCropFile(file){
+   if(!file)return;
+   const reader=new FileReader();
+   reader.onload=async ()=>{
+     advisorState.customImageUri=reader.result;
+     advisorState.isAnalyzing=true;
+     ctx.render();
+     ctx.toast('⚡ Analyzing crop image across 63 categories...');
+     try {
+       const diagResult=await analyzeImage(reader.result,prefs().language);
+       advisorState.diagnosed=diagResult;
+       advisorState.activeClass=diagResult.predictedClass;
+       advisorState.calc.dose=diagResult.recommendedDose||2.0;
+       advisorState.calc.unit=diagResult.unit||'g';
+       advisorState.isAnalyzing=false;
+       ctx.render();
+       ctx.toast(diagResult.uncertain?'Low confidence — please upload a clearer crop photo.':`⚡ ${diagResult.crop?.name||diagResult.formattedName}: ${diagResult.healthStatus} (${((diagResult.healthConfidence||diagResult.confidence)*100).toFixed(1)}%)`);
+     } catch(err) {
+       advisorState.isAnalyzing=false;
+       ctx.render();
+       ctx.toast('Inference error: '+err.message);
+     }
+   };
+   reader.readAsDataURL(file);
+ }
  document.addEventListener('change',e=>{
-   if(e.target.id==='leaf-uploader'){
+   if(e.target.id==='leaf-uploader'||e.target.id==='leaf-camera'){
      const file=e.target.files?.[0];
      if(file){
-       const reader=new FileReader();
-       reader.onload=async ()=>{
-         advisorState.customImageUri=reader.result;
-         advisorState.isAnalyzing=true;
-         ctx.render();
-         ctx.toast('⚡ Running ShuffleNet V2 PyTorch inference on uploaded leaf pixels...');
-         try {
-           const diagResult=await analyzeImage(reader.result,prefs().language);
-           advisorState.diagnosed=diagResult;
-           advisorState.activeClass=diagResult.predictedClass;
-           advisorState.calc.dose=diagResult.recommendedDose||2.0;
-           advisorState.calc.unit=diagResult.unit||'g';
-           advisorState.isAnalyzing=false;
-           ctx.render();
-           ctx.toast(`⚡ ShuffleNet V2: ${diagResult.formattedName} (${(diagResult.confidence*100).toFixed(1)}%)`);
-         } catch(err) {
-           advisorState.isAnalyzing=false;
-           ctx.render();
-           ctx.toast('Inference error: '+err.message);
-         }
-       };
-       reader.readAsDataURL(file);
+       processCropFile(file);
        e.target.value='';
      }
    }else if(e.target.id==='select-crop-class'){

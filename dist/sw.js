@@ -1,4 +1,4 @@
-const CACHE='agrova-shell-v6';
+const CACHE='agrova-shell-v7';
 // Remain a classic worker so v1 installations can upgrade without reinstallation.
 const VOICE_KEYS=['welcome','help','field','messages','rover','soil','weed','crop','battery','camera','test','clear','permission','done','stale','ready','quiet','demo','live','imported',...Array.from({length:6},(_,i)=>`position-${i}`)];
 const FILES=['./','./index.html','./styles.css','./farmer.css','./premium.css','./premium-ui.js','./app.js','./domain.js','./storage.js','./farmer.js','./farmer-language.js','./farmer-notifications.js','./farmer-voice.js','./farmer-pictures.js','./crop-advisory.js','./manifest.webmanifest','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/rover.png','./assets/farm-landscape.png','./assets/fonts/Lexend.ttf','./assets/fonts/NotoSansTamil.ttf','./assets/fonts/NotoSansDevanagari.ttf',...['ta','hi','en'].flatMap(l=>VOICE_KEYS.map(k=>`./assets/voice/${l}/${k}.mp3`))];

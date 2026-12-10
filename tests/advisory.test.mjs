@@ -109,15 +109,16 @@ test('Farmer experience renders interactive UI for Model 1 and Model 2', async (
   });
 
   const html = exp.render('advisor');
-  // Model 1 assertions
-  assert.match(html, /ShuffleNet V2 x0\.5/);
-  assert.match(html, /Plant Disease Leaf Scanner/);
-  assert.match(html, /data-farm="select-leaf-sample"/);
-  assert.match(html, /Tomato/);
-  assert.match(html, /Early Blight/);
-  assert.match(html, /data-farm="run-model1-scan"/);
+  // Model 1 assertions (63-crop unified uploader + capture UI, no preset buttons)
+  assert.match(html, /63 Crop Categories/);
+  assert.match(html, /63 Supported Crop Categories/);
+  assert.ok(!html.includes('select-leaf-sample'), 'preset sample buttons should be removed');
+  assert.ok(!html.includes('advisor-samples-grid'), 'preset samples grid should be removed');
+  assert.match(html, /id="leaf-uploader"/);
+  assert.match(html, /id="leaf-camera"/);
   assert.match(html, /data-farm="trigger-leaf-upload"/);
-  assert.match(html, /Top-3 Predictions/);
+  assert.match(html, /data-farm="trigger-camera-capture"/);
+  assert.match(html, /Supported Crop Categories \(63\)/);
 
   // Model 2 assertions
   assert.match(html, /Crop Treatment Advisory/);

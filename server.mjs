@@ -145,12 +145,16 @@ function executeInference(reqData) {
       try { fs.unlinkSync(tmpFile); } catch (_) {}
       if (code === 0 && stdout.trim()) {
         try {
-          const preds = JSON.parse(stdout.trim());
+          const parsed = JSON.parse(stdout.trim());
+          if (parsed && !Array.isArray(parsed) && parsed.status === 'success') {
+            resolve(parsed);
+            return;
+          }
           resolve({
             status: 'success',
-            predictedClass: preds[0]?.class || null,
-            confidence: preds[0]?.confidence || 0,
-            top3: preds
+            predictedClass: parsed[0]?.class || null,
+            confidence: parsed[0]?.confidence || 0,
+            top3: parsed
           });
           return;
         } catch (e) {
@@ -199,19 +203,31 @@ const server = http.createServer(async (req, res) => {
   }
 
   // --- API Endpoints ---
+  if (pathname === '/api/crops' && req.method === 'GET') {
+    const cropsPath = path.join(MODEL_DIR, 'crops_63.json');
+    const crops = fs.existsSync(cropsPath) ? JSON.parse(fs.readFileSync(cropsPath, 'utf-8')) : [];
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'success', count: crops.length, crops }));
+    return;
+  }
+
   if (pathname === '/api/model-info') {
+    const cropsPath = path.join(MODEL_DIR, 'crops_63.json');
+    const cropCount = fs.existsSync(cropsPath) ? JSON.parse(fs.readFileSync(cropsPath, 'utf-8')).length : 63;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
       status: 'online',
       model1: {
         id: 'shufflenet_v2_x0_5',
-        name: 'Plant Disease Classifier (PDDD ShuffleNet V2 x0.5)',
+        name: '63-Crop Disease Analysis Engine (PDDD ShuffleNet V2 + OpenCLIP)',
         framework: 'PyTorch 2.15.0+cpu',
         inputSize: 224,
         classes: 38,
+        cropCategories: cropCount,
         pdddClasses: 120,
         pdddNormalization: { mean: [0.416, 0.468, 0.355], std: [0.210, 0.206, 0.213] },
         classIndices: 'models/class_indices.json',
+        cropsRegistry: 'models/crops_63.json',
         checkpoint: 'models/shufflenet_v2_x0_5-model-63.pth',
         checkpointBytes: 1998109,
         liveWorkerActive: workerReady
