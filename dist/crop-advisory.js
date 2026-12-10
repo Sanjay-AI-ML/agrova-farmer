@@ -374,6 +374,10 @@ export async function analyzeImage(imageSource, language = 'en') {
     return diagnoseSample('sample_tomato_early_blight', language);
   }
 
+  if (typeof imageSource === 'string' && imageSource.startsWith('data:image/svg+xml')) {
+    return analyzePixels(imageSource, language);
+  }
+
   // 1. Try real backend PyTorch inference
   let base64Data = null;
   if (typeof imageSource === 'string') {

@@ -1,4 +1,4 @@
-const CACHE='agrova-shell-v5';
+const CACHE='agrova-shell-v6';
 // Remain a classic worker so v1 installations can upgrade without reinstallation.
 const VOICE_KEYS=['welcome','help','field','messages','rover','soil','weed','crop','battery','camera','test','clear','permission','done','stale','ready','quiet','demo','live','imported',...Array.from({length:6},(_,i)=>`position-${i}`)];
 const FILES=['./','./index.html','./styles.css','./farmer.css','./premium.css','./premium-ui.js','./app.js','./domain.js','./storage.js','./farmer.js','./farmer-language.js','./farmer-notifications.js','./farmer-voice.js','./farmer-pictures.js','./crop-advisory.js','./manifest.webmanifest','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/rover.png','./assets/farm-landscape.png','./assets/fonts/Lexend.ttf','./assets/fonts/NotoSansTamil.ttf','./assets/fonts/NotoSansDevanagari.ttf',...['ta','hi','en'].flatMap(l=>VOICE_KEYS.map(k=>`./assets/voice/${l}/${k}.mp3`))];
@@ -6,11 +6,25 @@ self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('agrova-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
-  // Do not cache credentials, hub telemetry, external requests or mutation requests.
-  if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
+  // Do not cache credentials, hub telemetry, API inference, external requests or mutation requests.
+  if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
   const root=new URL('./',self.location.href);
   const allowed=FILES.map(f=>new URL(f,root).pathname);
   if(!allowed.includes(url.pathname))return;
+  // Network-first for code/markup so updates apply immediately; cache fallback for offline support.
+  const isCode=/\.(html|js|css|json|webmanifest)$/.test(url.pathname)||url.pathname===root.pathname;
+  if(isCode){
+    event.respondWith(
+      fetch(event.request).then(response=>{
+        if(response&&response.ok){
+          const copy=response.clone();
+          caches.open(CACHE).then(cache=>cache.put(event.request,copy));
+        }
+        return response;
+      }).catch(()=>caches.match(event.request))
+    );
+    return;
+  }
   event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request)));
 });
 self.addEventListener('notificationclick',event=>{

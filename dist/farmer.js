@@ -178,6 +178,7 @@ export function createFarmerExperience(ctx){
          }
        };
        reader.readAsDataURL(file);
+       e.target.value='';
      }
    }else if(e.target.id==='select-crop-class'){
      advisorState.activeClass=e.target.value;
